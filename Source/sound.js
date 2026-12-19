@@ -23,23 +23,72 @@ export function levels(s,inside){
  }
 }
 
+function synth(ac,name){
+ const sr=24000,n=name==='startup'?40800:name==='horn'?12000:48000,buf=ac.createBuffer(2,n,sr)
+ const base={idle:53.3,low:99.3,mid:146,high:204.7,coast:116}[name]
+ let seed=name.length*997+13
+ const noise=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1
+ const l=buf.getChannelData(0),r=buf.getChannelData(1)
+ if(base){
+  const f=Math.round(base*n/sr)*sr/n
+  for(let i=0;i<n;i++){
+   const t=2*Math.PI*f*i/sr
+   let v=.48*Math.sin(t)+.28*Math.sin(2*t+.4)+.16*Math.sin(3*t)+.09*Math.sin(.5*t)+.06*Math.sin(4*t)
+   if(name==='coast')v*=.75
+   l[i]=v*.18;r[i]=v*.18
+  }
+ }else if(name==='horn'){
+  for(let i=0;i<n;i++){
+   const t=i/sr,env=Math.min(1,t/.02)
+   const v=(.45*Math.sin(2*Math.PI*400*t)+.45*Math.sin(2*Math.PI*500*t)+.15*Math.sin(2*Math.PI*800*t)+.12*Math.sin(2*Math.PI*1000*t))*.18*env
+   l[i]=v;r[i]=v
+  }
+ }else if(name==='startup'){
+  for(let i=0;i<n;i++){
+   const t=i/sr,crank=t<.55?Math.sin(2*Math.PI*14*t)*.5+.5:1
+   const f=t<.55?28:53+95*Math.exp(-(t-.55)*3.2)
+   const env=Math.min(1,t/.04)*Math.min(1,(1.7-t)/.35)
+   const v=(.5*Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t)+.15*noise())*crank*env*.22
+   l[i]=v;r[i]=v
+  }
+ }else{
+  let lpL=0,lpR=0
+  const alpha=name==='rain'?.38:name==='road'?.06:.12
+  for(let i=0;i<n;i++){
+   const swell=name==='surf'?.55+.45*Math.sin(2*Math.PI*i/n):.85
+   lpL+=(noise()-lpL)*alpha;lpR+=(noise()-lpR)*alpha
+   l[i]=lpL*swell*.22;r[i]=lpR*swell*.22
+  }
+  const fade=2400
+  for(let i=0;i<fade;i++){
+   const a=i/fade
+   l[i]=l[i]*a+l[n-fade+i]*(1-a);r[i]=r[i]*a+r[n-fade+i]*(1-a)
+  }
+ }
+ return buf
+}
+
 export function audio(){
  let ac,mix
- const volume={motor:.74,air:.44},players=[],clips={},active={}
+ const volume={motor:.74,air:.44,horn:.72},players=[],clips={},active={}
  const bank=JSON.parse(document.getElementById('recordings')?.textContent||'{}')
- if(bank.horn)volume.horn=.72
+ const names=['startup','horn','idle','low','mid','high','coast','road','rain','surf']
+ const hasBank=!!Object.keys(bank).length
  function unlock(){
-  if(!window.AudioContext||!Object.keys(bank).length)return
+  if(!window.AudioContext)return
   if(ac){if(ac.state==='suspended')ac.resume();return}
   ac=new AudioContext()
   mix=ac.createDynamicsCompressor();mix.connect(ac.destination)
-  for(const [name,data] of Object.entries(bank)){
-   const pcm=new Int16Array(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
-   const buffer=ac.createBuffer(2,pcm.length/2,24000)
-   for(let ch=0;ch<2;ch++){
-    const lane=buffer.getChannelData(ch)
-    for(let i=0;i<lane.length;i++)lane[i]=pcm[i*2+ch]/32768
-   }
+  for(const name of hasBank?Object.keys(bank):names){
+   let buffer
+   if(hasBank){
+    const pcm=new Int16Array(Uint8Array.from(atob(bank[name]),c=>c.charCodeAt(0)).buffer)
+    buffer=ac.createBuffer(2,pcm.length/2,24000)
+    for(let ch=0;ch<2;ch++){
+     const lane=buffer.getChannelData(ch)
+     for(let i=0;i<lane.length;i++)lane[i]=pcm[i*2+ch]/32768
+    }
+   }else buffer=synth(ac,name)
    if(name==='startup'||name==='horn'){clips[name]=buffer;continue}
    const voice=ac.createBufferSource(),gain=ac.createGain()
    voice.buffer=buffer;voice.loop=true;gain.gain.value=0
@@ -78,5 +127,5 @@ export function audio(){
   }
  }
  function pause(on){if(ac){if(on)ac.suspend();else ac.resume()}}
- return {unlock,effect,volume,update,pause,available:!!Object.keys(bank).length}
+ return {unlock,effect,volume,update,pause,available:true}
 }
