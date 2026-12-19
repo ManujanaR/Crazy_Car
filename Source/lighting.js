@@ -38,7 +38,10 @@ export function environment(kind){
     const layer=cloud(u,v)*.55+cloud(2*u,2*v)*.25+cloud(5*u,5*v)*.14+cloud(11*u,11*v)*.06
     const c=T.MathUtils.smoothstep(layer,.46,.76)*t
     const sun=rain?0:Math.pow(Math.max(0,(9*x+14*y+12*z)/Math.sqrt(421)),650)*6
-    if(rain){red=.38-.24*t+c*.15;green=red*1.13;blue=red*1.29}
+    if(kind==='dusk'){
+     const sun=Math.pow(Math.max(0,(19*x+6*y+2*z)/Math.sqrt(401)),400)
+     red=1.62-1.49*t+c+sun*14;green=.89-.65*t+c*.67+sun*7;blue=.56-.14*t+c*.51+sun*2
+    }else if(rain){red=.38-.24*t+c*.15;green=red*1.13;blue=red*1.29}
     else{
      red=1.28-1.18*t+c*.94+sun
      green=1.39-1.06*t+c*.78+sun*.9

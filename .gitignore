@@ -14,6 +14,9 @@ node_modules/
 *.zip
 *.mp4
 *.mov
+*.wav
+*.ogg
+/Ambience/
 /textures/
 /bmw-m5-*/
 /Interior/

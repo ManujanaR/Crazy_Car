@@ -1,8 +1,11 @@
+import {city,district,signals,lightColor,length,streetsMap} from './course.mjs'
+import {cue} from './assist.mjs'
+import {settings,field} from './powertrain.mjs'
 import {cabin,colors} from './cabin.js'
 import {optics} from './optics.js'
 import {controls} from './controls.js'
 import * as T from 'three'
-import {course,doors,gear,lit,modes,power,speed,shut} from './physics.mjs'
+import {course,driveStatus,doors,gear,lit,modes,power,speed,shut} from './physics.mjs'
 import {canvasMap} from './track.js'
 const V=(...v)=>new T.Vector3(...v)
 const lights=['Off','Auto','On'],wipers=['Off','Intermittent','Low','High']
@@ -13,7 +16,7 @@ export function cockpit(car,s,act){
  const throttle=find('Throttle'),brake=find('Brake')
  for(const id of ['FL','FR','RL','RR']){
   const wheel=find('Wheel'+id);wheel.rotation.order='YXZ';wheels.push(wheel)
-  if(id[0]==='F')wheels.push(find('Brake'+id))
+  if(find('Brake'+id))wheels.push(find('Brake'+id))
  }
  for(const k of doors.slice(0,4)){
   const o=find('Window'+k)
@@ -66,23 +69,23 @@ export function cockpit(car,s,act){
  const lines=plane(car,.37,.115,.006,.996,.536,canvasMap(640,216,()=>{}))
  lines.userData.parkingDisplay=true;lines.rotation.copy(reverse.rotation);lines.material.transparent=true
  function reflect(renderer,scene,rig,enabled,inside,eye,economy){
-  lines.visible=reverse.visible=inside&&s.gear==='R'
+  lines.visible=reverse.visible=inside&&s.gear==='R'&&s.mode!==2
   lighting.reflect(renderer,scene,rig,enabled,inside,eye,economy)
  }
  let page='Home',index=0,transition=-1,accessory=false,mediaKey='',booting=false
  const pages={
   Home:['Circuit','M setup','Music','Apps','Ambient','Climate'],
-  Apps:['Circuit','Music','Vehicle','M setup','Climate','Ambient','Parking','Trip'],
-  Parking:['P','R','D','Park'],Trip:[],
+  Apps:['Circuit','Music','Vehicle','M setup','Climate','Ambient','Parking','Telemetry'],
+  Parking:['P','R','D','Park'],Trip:[],Telemetry:['M Laptimer','Drift Analyzer','Sprints','Trip'],'M Laptimer':[],'Drift Analyzer':[],Sprints:[],
   Vehicle:['Lights','Wiper','Hazard','High',...doors.slice(0,4).map(k=>'Window'+k)],
-  'M setup':['Mode','Hybrid','M1','M2','Save1','Save2','Response','Steering'],
+  'M setup':[...Object.keys(settings),'M1','M2'],
   Climate:['Cool','Warm','PassengerCool','PassengerWarm','BackLeftCool','BackLeftWarm','BackRightCool','BackRightWarm','Max','RearHeat','FanDown','FanUp'],Ambient:['Color','Dim'],Music:['Play','Quieter','Louder'],Circuit:[]
  }
  function open(id){
   page=id;index=0;transition=s.time
  }
  function menu(k,uv){
-  if(!s.seated||s.boot||s.gear==='R')return
+  if(!s.seated||s.boot||s.gear==='R'||s.mode===2)return
   const wake=!s.ready&&!accessory
   accessory=true;mediaKey=''
   if(wake&&k==='Touch')return open('Home')
@@ -99,13 +102,13 @@ export function cockpit(car,s,act){
    if(page==='Home'){
     const x=uv.x*960,y=(1-uv.y)*320
     index=x<84?(y<119?3:y<190?4:5):x<622-(y-48)*.54?0:y<155?1:2
-   }else if(page==='Climate'){
+   }else if(page==='Climate'||page==='M setup'){
     index=Math.min(3,Math.floor(uv.x*4))+4*Math.min(2,Math.floor((.85-uv.y)*3/.67))
    }else if(page==='Vehicle'){
     index=(uv.x>.5?4:0)+Math.max(0,Math.min(3,Math.floor((.85-uv.y)/.1675)))
    }else{
     const cols=items.length<=3?3:4
-    index=Math.min(cols-1,Math.floor(uv.x*cols))+(items.length>3&&uv.y<.515?cols:0)
+    index=Math.min(cols-1,Math.floor(uv.x*cols))+(items.length>4&&uv.y<.515?cols:0)
    }
   }
   if(k==='Prev'||k==='Next'||k==='Select'&&!items.length){
@@ -161,7 +164,17 @@ export function cockpit(car,s,act){
   if(openings.Trunk)c.fillRect(-20,45,40,8)
   c.restore()
  }
- function displays(){
+ function displays(economy=false){
+  // Reduce canvas uploads in the wide driving view, keeping full detail for touch controls.
+  const width=economy?1024:2048
+  if(cluster.material.map.image.width!==width){
+   for(const screen of [cluster,media]){
+    const map=screen.material.map
+    map.dispose()
+    map.image.width=width;map.image.height=economy?342:684
+   }
+   mediaKey=''
+  }
   const blink=Math.floor(s.time*3)%2===0
   hud.visible=s.ready
   if(!s.seated||s.boot||booting&&!s.ready)accessory=false
@@ -180,7 +193,16 @@ export function cockpit(car,s,act){
   }
   const ahead=course[(s.index+18)%course.length],bearing=Math.atan2(ahead.x-s.x,ahead.z-s.z)-s.yaw
   const nav=Math.cos(bearing)<0?'↶':Math.abs(Math.sin(bearing))<.19?'↑':Math.sin(bearing)>0?'↰':'↱'
-  if(s.ready)paint(hud,(c,t)=>{t(speed(s)+'  km/h',150,90,51);t(gear(s),338,90,49,blue);t(nav,437,90,59)},true)
+  const light=city&&!s.offRoute&&signals.find(l=>l.m>s.roadM&&l.m-s.roadM<90)
+  const assist=cue(s)
+  const signal=light?lightColor(light,s.time)+'  '+Math.round(light.m-s.roadM)+' m':''
+  const alert=s.boost?'BOOST':s.launch?'⚑ LAUNCH':s.cooldown?'Cooldown '+Math.ceil(s.cooldown)+' s':''
+  if(s.ready)paint(hud,(c,t)=>{
+   t(speed(s)+'  km/h',123,67,45);t(gear(s),295,67,43,blue)
+   t(s.mode?Math.round(s.rpm):nav,422,67,s.mode?40:51,s.rpm>6300?red:'white')
+   if(signal)t(signal,255,24,23,signal.startsWith('Red')?red:signal.startsWith('Amber')?'#ffb63a':'#6afaa3')
+   t(assist||alert||(s.mode?'RPM   ·   '+modes[s.mode].toUpperCase():''),256,117,29,s.warning?red:blue)
+  },true)
   paint(cluster,(c,t)=>{
    const f=T.MathUtils.smoothstep(elapsed,.08,.8)
    const sweep=starting?Math.sin(Math.PI*T.MathUtils.clamp(elapsed/1.4,0,1)):Math.min(1,s.rpm/7200)
@@ -214,15 +236,15 @@ export function cockpit(car,s,act){
    shape(c,[[px,py],[px-23,py-6],[px-30,py+6]],'#ffffff')
    t('1/min × 1000',817,250,15,'#97a6bf')
    c.globalAlpha=T.MathUtils.smoothstep(elapsed,.47,1.18)
-   const warning=!shut(s)?'PANEL OPEN':!s.belt?'SEAT BELT':s.slip>.6?'DSC':s.park?'PARK BRAKE':''
+   const warning=!shut(s)?'PANEL OPEN':!s.belt?'SEAT BELT':s.intervention?'DSC':s.park?'PARK BRAKE':''
    if(!shut(s))vehicle(c,495,149,1.24,s.panels)
    else{
     t(gear(s),494,144,86)
     t(speed(s),488,214,65)
     t('km/h',569,210,20,'#b4c6de')
-    if(running&&speed(s)>4)t(nav,615,132,40,blue)
+    if(!s.mode&&running&&speed(s)>4)t(nav,615,132,40,blue)
    }
-   const lines=[['ENGINE',['EFFICIENT','SPORT','SPORT PLUS'][s.response]],['STEERING',s.steering?'SPORT':'COMFORT'],['M MODE',modes[s.mode].toUpperCase()],['M HYBRID',power[s.hybrid].toUpperCase()]]
+   const lines=s.mode?[[modes[s.mode].toUpperCase(),Math.round(s.rpm)+' RPM'],['LATERAL',(s.ay/9.81).toFixed(2)+' G'],['LONGITUDINAL',(s.ax/9.81).toFixed(2)+' G'],['LAP',s.lap.toFixed(2)+' s']]:[['ENGINE',['EFFICIENT','SPORT','SPORT PLUS'][s.response]],['STEERING',s.steering?'SPORT':'COMFORT'],['M MODE',modes[s.mode].toUpperCase()],['M HYBRID',power[s.hybrid].toUpperCase()]]
    for(let i=0;i<lines.length;i++){
     const y=68+i*47,x=212+i*32
     t(lines[i][0],x+25,y,13,'#96acbf')
@@ -230,23 +252,30 @@ export function cockpit(car,s,act){
     c.fillStyle='#3385d2';c.fillRect(x-30,y+25,91,2)
     c.fillStyle=red;c.fillRect(x+62,y+25,18,2)
    }
-   emblem(c,453,43,.65)
-   t(starting?'M HYBRID':warning||(running?'READY':'ACCESSORY'),485,249,18,warning?'#ff9b93':'#a4f1ca')
+   if(s.mode)for(let i=0;i<14;i++){
+    c.fillStyle=s.rpm<3500+i*255?'#303e50':i<8?blue:i<11?'#ffbf47':red
+    c.fillRect(359+i*18,20,14,11)
+   }else emblem(c,453,43,.65)
+   t(starting?'M HYBRID':assist||alert||warning||(running?'READY':'ACCESSORY'),485,249,18,warning?'#ff9b93':'#a4f1ca')
    for(const [x,v,col] of [[112,s.charge,blue],[654,s.fuel,'#e8f1f8']]){
     c.fillStyle='#23344a';c.fillRect(x,271,185,4)
     c.fillStyle=col;c.fillRect(x,271,185*v/100,4)
    }
    t(Math.round(s.charge)+'%   BATTERY',204,300,17,blue)
    t(Math.round(s.fuel)+'%   FUEL',743,300,17)
-   t(s.ice?Math.round(s.rpm)+' rpm':running?'ePOWER':'M HYBRID',480,297,19,'#ced9ea')
+   t(running?driveStatus(s):'M HYBRID',480,297,14,'#ced9ea')
    if(lit(s))t(s.high?'HIGH':'AUTO',688,36,17,s.high?blue:'#64ee94')
    if(blink&&(s.signal&1))t('◀',343,42,25,'#53ec94')
    if(blink&&(s.signal&2))t('▶',612,42,25,'#53ec94')
   })
+  if(s.mode===2){
+   if(mediaKey!=='track')paint(media,()=>{})
+   mediaKey='track';return
+  }
   // Upload the large centre texture only when its content changes.
   const player=document.getElementById('music')
-  const key=[page,index,s.night,s.temp,s.passengerTemp,...s.rearTemp,s.defrost,s.rearHeat,s.fan,s.mode,s.hybrid,s.response,s.steering,s.ambient,s.brightness,s.lights,s.high,s.wiper,s.signal,s.windows.join(),s.park,s.gear,s.ready,player.src,player.paused,Math.floor(Date.now()/60000)].join('|')
-  const moving=['Home','Circuit','Trip'].includes(page)&&Math.abs(s.v)>.01
+  const key=[page,index,s.night,s.temp,s.passengerTemp,...s.rearTemp,s.defrost,s.rearHeat,s.fan,s.mode,...Object.keys(settings).map(k=>s[field(k)]),s.ambient,s.brightness,s.lights,s.high,s.wiper,s.signal,s.windows.join(),s.park,s.gear,s.ready,player.src,player.paused,Math.floor(Date.now()/60000)].join('|')
+  const moving=['M Laptimer','Drift Analyzer','Sprints'].includes(page)||['Home','Circuit','Trip'].includes(page)&&Math.abs(s.v)>.01
   if(moving||starting||s.time-transition<.26||mediaKey!==key)paint(media,(c,t)=>{
    mediaKey=moving||starting||s.time-transition<.26?'':key
    c.globalAlpha=T.MathUtils.smoothstep(elapsed,.83,1.58)
@@ -274,9 +303,18 @@ export function cockpit(car,s,act){
     c.translate(304,181);c.rotate(s.yaw)
     const scale=.97
     // Service roads, pit buildings, verges and the live test circuit.
-    for(const [x,z,w,h] of [[-23,-20,2,74],[-23,-20,17,4],[-21,54,9,1],[-20,-16,11,66]]){
+    if(!city)for(const [x,z,w,h] of [[-23,-20,2,74],[-23,-20,17,4],[-21,54,9,1],[-20,-16,11,66]]){
      c.fillStyle=day?'#babec1':'#334355'
      c.fillRect((s.x-x-w)*scale,(s.z-z-h)*scale,w*scale,h*scale)
+    }
+    if(city){
+     c.strokeStyle=day?'#b2b0ad':'#385068';c.lineWidth=6;c.beginPath()
+     for(const [,path] of streetsMap){
+      if(Math.abs(path[0][0]-s.x)>430||Math.abs(path[0][1]-s.z)>430)continue
+      c.moveTo((s.x-path[0][0])*scale,(s.z-path[0][1])*scale)
+      for(const [x,z] of path)c.lineTo((s.x-x)*scale,(s.z-z)*scale)
+     }
+     c.stroke()
     }
     for(const [width,col] of [[37,day?'#c4d4c2':'#182e35'],[19,day?'#b0b5b9':'#536074'],[16,day?'#fff':'#1b283a'],[3,day?'#447da0':blue]]){
      c.beginPath()
@@ -286,7 +324,7 @@ export function cockpit(car,s,act){
     c.restore()
     shape(c,[[304,160],[320,195],[304,189],[288,195]],'#db2d3d','white',2)
     c.fillStyle='#07121dcc';c.fillRect(100,61,154,34)
-    t('Test circuit',177,85,20)
+    t(city?district(s):'Test circuit',177,85,city?16:20)
     t(nav,474,109,44,day?'#203851':blue)
     shape(c,[[609,48],[622,48],[506,261],[493,261]],index===0?'#56c7ff':'#176ab4')
     shape(c,[[627,48],[934,48],[934,151],[571,151]],index===1?'#12263c':'#080d16')
@@ -304,10 +342,37 @@ export function cockpit(car,s,act){
    }
    if(page==='Circuit'){
     c.strokeStyle=blue;c.lineWidth=6;c.beginPath()
-    for(const p of course)c.lineTo(568-p.x*.45,213-p.z*.24)
-    c.closePath();c.stroke();c.fillStyle=red;c.beginPath();c.arc(568-s.x*.45,213-s.z*.24,10,0,7);c.fill()
-    t('Test circuit',160,139,35);t('2.39 km',160,183,27,blue);t(nav,772,154,70)
-    t(s.lap.toFixed(1)+' s',772,204,28)
+    const X=x=>city?465-x*.14:568-x*.45,Z=z=>city?181-z*.078:213-z*.24
+    for(const p of course)c.lineTo(X(p.x),Z(p.z))
+    c.closePath();c.stroke();c.fillStyle=red;c.beginPath();c.arc(X(s.x),Z(s.z),10,0,7);c.fill()
+    t(city?district(s):'Test circuit',160,139,city?26:35);t((length/1000).toFixed(2)+' km',160,183,27,blue);t(nav,772,154,70)
+    t(city?(s.roadM/1000).toFixed(2)+' km':s.lap.toFixed(1)+' s',772,204,28)
+   }
+   const seconds=v=>v?v.toFixed(2)+' s':'—'
+   if(page==='M Laptimer'){
+    const rows=[['Current'+(s.invalid?' *':''),s.lap],['Previous'+(s.lastInvalid?' *':''),s.last],['Personal best',s.best]]
+    rows.forEach(([name,value],i)=>{
+     t(name,160+320*i,84,22,blue);t(seconds(value),160+320*i,124,35)
+    })
+    t('Sectors   '+Array.from({length:4},(_,i)=>seconds(s.sectors[i]||s.previous[i])).join('   /   '),480,165,23)
+    t('Braking points (m)   '+((s.points.length?s.points:s.lastPoints).join(' · ')||'—'),480,205,21,blue)
+    t('* Unranked    /    Longitudinal '+(s.ax/9.81).toFixed(2)+' G    /    Lateral '+(s.ay/9.81).toFixed(2)+' G',480,244,21)
+   }
+   if(page==='Drift Analyzer'){
+    const values=[['Slip angle',s.angleDeg.toFixed(1)+'°'],['Distance',s.driftDistance.toFixed(1)+' m'],['Duration',seconds(s.driftTime)],
+     [s.dirtyDrift?'Unranked':'Score',Math.round(s.score)],['Session',Math.round(s.sessionDrift)],['Personal best',Math.round(s.driftBest)]]
+    values.forEach(([name,value],i)=>{
+     const x=160+320*(i%3),y=i<3?85:187
+     t(name,x,y,23,blue);t(value,x,y+43,36)
+    })
+   }
+   if(page==='Sprints'){
+    t('Standing start',180,83,22,blue);t('Run',485,83,22,blue);t('Personal best',790,83,22,blue)
+    ;['100','200','quarter'].forEach((k,i)=>{
+     const y=130+i*53
+     t(i===2?'¼ mile':'0–'+k+' km/h',180,y,26)
+     t(seconds(s.times[k]),485,y,30);t(seconds(s.personal[k]),790,y,30)
+    })
    }
    if(page==='Trip'){
     t('Current lap',200,118,27,blue);t(s.lap.toFixed(1)+' s',200,191,50)
@@ -317,8 +382,15 @@ export function cockpit(car,s,act){
    const items=page==='Home'?[]:pages[page],cols=items.length<=3?3:4
    const labels={PassengerCool:'Right −',PassengerWarm:'Right +',FanUp:'Fan +',FanDown:'Fan −',Max:s.defrost?'MAX  ON':'MAX',RearHeat:s.rearHeat?'Rear  ON':'Rear',Park:'Park brake',Response:['Efficient','Sport','Sport +'][s.response],Steering:s.steering?'Steer S':'Steer C',Cool:'Left −',Warm:'Left +',Lights:lights[s.lights],High:'High beam',Wiper:wipers[s.wiper],Dim:'Level '+s.brightness,Hybrid:power[s.hybrid],Mode:modes[s.mode],Fan:'Fan  '+s.fan,Color:'Colour',Play:'Play / Pause',Quieter:'Volume −',Louder:'Volume +',Circuit:'Navigation',Music:'Media',Save1:'Save M1',Save2:'Save M2',Down:'Shift −',Up:'Shift +'}
    items.forEach((k,i)=>{
-    const w=960/cols,h=items.length>3?107:214,x=i%cols*w,y=48+Math.floor(i/cols)*h
+    const w=960/cols,h=items.length>4?107:214,x=i%cols*w,y=48+Math.floor(i/cols)*h
     const selected=index===i
+    if(page==='M setup'){
+     const top=49+Math.floor(i/4)*71,left=i%4*240
+     c.fillStyle=selected?'#17487a':'#07182c';c.fillRect(left+2,top+2,236,67)
+     t(({Response:'Engine',Program:'Drivelogic',Regen:'Regeneration',Sound:'M Sound',Drive:'xDrive'})[k]||k,left+120,top+23,18,'#a7c9ec')
+     t(settings[k]?.[s[field(k)]]||'Recall',left+120,top+54,26,selected?'white':blue)
+     return
+    }
     if(page==='Climate'){
      const row=Math.floor(i/4),left=i%4*240,top=49+row*71
      c.fillStyle=selected?'#17487a':'#06101e';c.fillRect(left+2,top+2,236,67)
@@ -348,7 +420,7 @@ export function cockpit(car,s,act){
     }
     shape(c,[[x+6,y+5],[x+w-5,y+5],[x+w-5,y+h-5],[x+6,y+h-5]],selected?'#216aa0':'#051328ae')
     if(selected){c.fillStyle=blue;c.fillRect(x+6,y+5,4,h-10)}
-    t(labels[k]||k.replace('Window',''),x+w/2,y+h/2+11,31,k==='Color'?colors[s.ambient]:'white')
+    t(labels[k]||k.replace('Window',''),x+w/2,y+h/2+11,page==='Telemetry'?25:31,k==='Color'?colors[s.ambient]:'white')
    })
    c.restore()
    c.fillStyle='#030711';c.fillRect(0,263,960,57)
@@ -366,7 +438,7 @@ export function cockpit(car,s,act){
   steering.quaternion.setFromAxisAngle(axis,-s.angle*12)
   throttle.rotation.x=s.gas*.19;brake.rotation.x=-s.brake*.16
   for(const w of wheels){
-   if(w.name.includes('F'))w.rotation.y=s.angle
+   w.rotation.y=w.name.includes('F')?s.angle:s.rearAngle
    if(w.name.startsWith('Wheel'))w.rotation.x=s.spin
   }
   panes.forEach(({o,home},i)=>{

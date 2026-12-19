@@ -1,10 +1,14 @@
+import {city,course,length,closest,district,signals,lightColor} from './course.mjs'
+import {cue,disengage,urbanTraffic} from './assist.mjs'
 import {studioPass} from './studio.js'
 import {finishes,paint} from './finishes.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {initial,step,tick,command,doors,shut,gear,speed,power,modes,lit} from './physics.mjs'
+import {initial,step,tick,driveStatus,confirmation,command,doors,shut,gear,speed,power,modes,lit} from './physics.mjs'
 import {circuit,canvasMap} from './track.js'
 import {cockpit} from './cockpit.js'
+import {settings,field} from './powertrain.mjs'
+import {restore,save} from './storage.mjs'
 import {audio} from './sound.js'
 
 const $=id=>document.getElementById(id),V=(...v)=>new T.Vector3(...v)
@@ -13,7 +17,7 @@ const format=t=>t?Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0'):'—'
 async function graphics(){
  let canvas=$('view')
  const options={antialias:true,powerPreference:'high-performance'}
- if(location.hash==='#webgpu'&&navigator.gpu){
+ if(location.hash.includes('webgpu')&&navigator.gpu){
   try{
    const {WebGPURenderer}=await import('three/webgpu')
    const gpu=new WebGPURenderer({...options,canvas})
@@ -32,12 +36,12 @@ async function drive(){
  $('backend').textContent=(gpu?'Use WebGL 2':'Try WebGPU')+' · restarts session'
  $('backend').disabled=!gpu&&!navigator.gpu
  $('backend').onclick=()=>{
-  location.hash=gpu?'webgl':'webgpu';location.reload()
+  location.hash=(city?'colombo':'circuit')+(gpu?'':'-webgpu');location.reload()
  }
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.02,1600),rig=new T.Group()
- const updateTrack=circuit(scene)
+ const updateTrack=circuit(scene,!gpu)
  const stream=new Blob([Uint8Array.from(atob($('asset').textContent),ch=>ch.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
  const gltf=await new GLTFLoader().parseAsync(await new Response(stream).arrayBuffer(),'')
  $('asset').remove()
@@ -66,6 +70,15 @@ async function drive(){
  mats.Leather.color.set($('leather').value||'#b40d21')
  const parts=gltf.animations.map(clip=>({id:clip.name,obj:car.getObjectByName(clip.name),sample:clip.tracks[0].createInterpolant()}))
  const s=initial(),sound=audio(),dash=cockpit(car,s,act),music=$('music')
+ restore(s)
+ $('switch').onclick=()=>{location.hash='';location.reload()}
+ $('places').style.display=city?'flex':'none'
+ $('credit').hidden=!city
+ if(city){
+  $('brand').querySelector('small').textContent='Colombo 2026'
+  $('place').textContent='Colombo · Free drive'
+  $('reset').textContent='Restart here'
+ }
  // Keep tire contact patches on the road while the sprung body pitches and rolls.
  for(const o of [...car.children])if(/^(Wheel|Brake)[FR][LR]$/.test(o.name))rig.attach(o)
  // Layer 3 includes only safe vehicle surfaces for the mirror cameras.
@@ -88,7 +101,7 @@ async function drive(){
    }
    return
   }
-  const key=[s.night,s.rain,shot==='Studio',Math.abs(s.v)<.1].join()
+  const key=[s.night,s.rain,s.dusk,shot==='Studio',Math.abs(s.v)<.1].join()
   const moved=probe.position.distanceToSquared(rig.position)
   if(key===weatherKey&&moved<($('quality').value==='eco'?90:36)**2)return
   weatherKey=key;probe.position.set(s.x,1.16,s.z)
@@ -169,9 +182,16 @@ async function drive(){
   noticeTimer=setTimeout(()=>$('notice').hidden=true,2400)
  }
  function heldDown(key){return held.has(key)||Array.from(pointers.values()).includes(key)}
+ function manual(key){
+  if(key==='horn')sound.effect('horn',true)
+  if(s.pilot&&['left','right','gas','brake'].includes(key)){
+   disengage(s);s.steer=s.brake=s.gas=0
+  }
+ }
  function readInput(){
-  input.gas=heldDown('gas');input.brake=hold||heldDown('brake')
-  input.steer=Number(heldDown('left'))-Number(heldDown('right'));input.horn=heldDown('horn')
+  input.gas=heldDown('gas')?(heldDown('gentle')?.65:1):0;input.brake=hold||heldDown('brake')
+  input.manual=heldDown('left')||heldDown('right')
+  input.steer=Number(heldDown('left'))-Number(heldDown('right'))
  }
  function act(k,uv){
   if(!k)return
@@ -185,31 +205,53 @@ async function drive(){
   }else if(k==='Exit'){
    if(s.gear!=='P'||s.ready||s.boot)return notify('Park and switch off first')
    s.belt=false;s.seated=false;s.panels.FrontLeft=true;view('Exterior')
-  }else if(k==='Hold'){hold=!hold;pressed($('hold'),hold)}
+  }else if(k==='Hold'){hold=!hold;if(hold)manual('brake');pressed($('hold'),hold)}
   else if(k==='StopAll'){for(const id of doors)s.panels[id]=false}
   else if(k==='Play'){
    if(!music.src){pause(true);$('file').click();return}
    if(music.paused)music.play().catch(()=>notify('Choose a playable audio file'));else music.pause()
   }else if(k==='Quieter'||k==='Louder')music.volume=T.MathUtils.clamp(music.volume+(k==='Louder'?.1:-.1),0,1)
   else{
-   const error=command(s,k,input.brake)
+   if(k==='Pilot'&&!s.pilot&&(input.manual||input.gas||input.brake))return notify('Release the pedals and steering first')
+   const prompt=confirmation(s,k)
+   if(prompt&&!window.confirm(prompt))return
+   const error=command(s,k,input.brake,!!prompt)
    if(error)return notify(error)
-   if(k==='Mode'||k==='Hybrid'||k==='M1'||k==='M2')notify(modes[s.mode]+'  ·  '+power[s.hybrid])
+   if(k==='Start')sound.effect('startup',s.boot>0)
+   if(k==='Traffic')notify('Traffic · '+(s.traffic.length||'Off'))
+   if(k==='Mode'||k==='Track'||k==='Hybrid'||k==='M1'||k==='M2')notify(modes[s.mode]+'  ·  '+power[s.hybrid])
    if(k==='Max'||k==='RearHeat'||k.startsWith('Fan'))notify(k==='RearHeat'?'Rear defrost  ·  '+(s.rearHeat?'On':'Off'):'Fan  ·  '+s.fan)
    if(k==='MirrorSide')notify(s.mirrorSide?'Right mirror':'Left mirror')
    if(k==='High')notify(s.high?'High beam':'Low beam')
    if(k==='Lights')notify('Headlights  ·  '+dash.lights[s.lights])
    if(k==='Wiper')notify('Wipers  ·  '+dash.wipers[s.wiper])
-   if(k.startsWith('Save'))notify('Saved M'+k.at(-1))
+   if(k.startsWith('Save'))notify(save(s)?'Saved M'+k.at(-1):'Saved for this session only · storage unavailable')
+   if(k in settings)notify(k+'  ·  '+settings[k][s[field(k)]])
    if(['D','M','R','N'].includes(k)&&['Engine','Trunk','Studio',...detail].includes(shot))view('Driver')
   }
   lastKey=k;pressTime=s.time+.17
   ui()
  }
+ const longKeys=['M1','M2','Mode','Down']
+ let pending,timeout
+ function clearPress(){clearTimeout(timeout);pending=null}
+ function begin(k){
+  clearPress();pending=k
+  timeout=setTimeout(()=>{
+   clearPress()
+   if(k==='Mode'&&s.mode===2)return act('Mode')
+   act(k==='Mode'?'Track':k==='Down'?'Boost':'Save'+k[1])
+  },k==='Down'?1001:2000)
+ }
+ function finish(k){
+  if(pending!==k)return
+  clearPress();act(k)
+ }
  const buttons={}
  for(const [title,items] of [
   ['Vehicle',{'Start':'Start / Stop',Belt:'Seat belt',Park:'Parking brake',P:'P',R:'R',N:'N',D:'D',M:'M',Down:'−',Up:'+',Exit:'Exit seat'}],
-  ['M setup',{Mode:'M Mode',Hybrid:'M Hybrid',M1:'M1',M2:'M2',Save1:'Save M1',Save2:'Save M2'}],
+  ['Driver assistance',{Pilot:'Autopilot · T',Cruise:'Adaptive cruise',Guidance:'Lane guidance',Slower:'−5',Faster:'+5',Gap:'Gap',Traffic:'Traffic'}],
+  ['M setup',{Setup:'Setup',Mode:'M Mode',...Object.fromEntries(Object.keys(settings).map(k=>[k,k])),Cold:'Cold start',Boost:'Boost / cancel',M1:'M1',M2:'M2',Save1:'Save M1',Save2:'Save M2'}],
   ['Switches',{Lights:'Lights',High:'High beam',Wiper:'Wipers',Horn:'Horn',Left:'◀',Hazard:'Hazards',Right:'▶'}],
   ['Cabin',{Cool:'−',Warm:'Temperature +',Fan:'Fan',Color:'Ambient',Dim:'Brightness',Home:'Home',Prev:'‹',Select:'iDrive',Next:'›'}],
   ['Windows',Object.fromEntries(doors.slice(0,4).map(k=>['Window'+k,k.replace(/(Left|Right)/,' $1')]))],
@@ -220,7 +262,12 @@ async function drive(){
   for(const [k,text] of Object.entries(items)){
    const b=buttons[k]=add(row,'button',text)
    if(k==='Horn')b.setAttribute('data-hold','horn')
-   else b.onclick=()=>act(k)
+   else if(longKeys.includes(k)){
+    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);begin(k)}
+    b.onpointerup=()=>finish(k)
+    b.onpointercancel=clearPress
+    b.onclick=e=>{if(!e.detail)act(k)}
+   }else b.onclick=()=>act(k)
   }
  }
  function pressedPanel(){$('controls').setAttribute('aria-expanded',String(!$('panel').hidden))}
@@ -233,7 +280,12 @@ async function drive(){
   document.body.classList.toggle('immersive',clean)
   $('speed').textContent=speed(s);$('gear').textContent=gear(s)
   $('state').textContent=(s.boot?'STARTING':s.ready?(s.ice?'V8':'EV')+'  '+modes[s.mode]:'OFF')+(s.park?'\nPARK BRAKE':hold?'\nBRAKE HELD':'')
-  $('timer').textContent='Lap  '+format(s.lap)+'   ·   Last  '+format(s.last)+'   ·   Best  '+format(s.best)
+  $('systems').textContent=s.ready?[cue(s),driveStatus(s)].filter(Boolean).join('  |  '):''
+  if(city){
+   const light=signals.find(l=>l.m>s.roadM)||signals[0]
+   const metres=Math.round((light.m-s.roadM+length)%length)
+   $('timer').textContent=district(s)+'   ·   '+(!s.offRoute&&metres<125?lightColor(light,s.time)+'   '+metres+' m':(s.roadM/1000).toFixed(2)+' km')
+  }else $('timer').textContent='Lap  '+format(s.lap)+(s.invalid?' *':'')+'   ·   Last  '+format(s.last)+(s.lastInvalid?' *':'')+'   ·   Best  '+format(s.best)
   let hint=''
   action=''
   if(!s.seated){
@@ -254,16 +306,21 @@ async function drive(){
   }else if(hold){hint='Release brake';action='Hold'}
   $('guide').hidden=!hint;$('guide').textContent=hint;$('guide').disabled=!action
   if(!$('panel').hidden){
-   const active={...s.panels,Belt:s.belt,Park:s.park,Start:s.ready,Left:s.signal===1,Right:s.signal===2,Hazard:s.signal===3,Lights:lit(s),Wiper:s.wiper,[s.gear]:true}
+   const active={Pilot:s.pilot,Cruise:s.cruise,Guidance:s.guidance,Traffic:s.traffic.length,...s.panels,Belt:s.belt,Park:s.park,Start:s.ready,Left:s.signal===1,Right:s.signal===2,Hazard:s.signal===3,Lights:lit(s),Wiper:s.wiper,[s.gear]:true}
    doors.slice(0,4).forEach((k,i)=>active['Window'+k]=s.windows[i])
    for(const [k,b] of Object.entries(buttons))pressed(b,active[k])
-   buttons.Hybrid.textContent=power[s.hybrid];buttons.Mode.textContent=modes[s.mode]
+   for(const k in settings)buttons[k].textContent=k+' · '+settings[k][s[field(k)]]
+   pressed(buttons.Cold,s.cold);pressed(buttons.Boost,s.boost)
+   buttons.Mode.textContent=modes[s.mode]
+   buttons.Cruise.textContent='ACC '+s.target+' km/h'
+   buttons.Gap.textContent='Gap '+(s.gap+1)
+   buttons.Traffic.textContent='Traffic · '+(s.traffic.length||'Off')
    buttons.Warm.textContent=s.temp+' °C +';buttons.Fan.textContent='Fan '+s.fan
   }
  }
- const keys={KeyB:'Belt',KeyF:'Start',KeyG:'D',KeyR:'R',KeyN:'N',KeyP:'P',KeyQ:'Down',KeyE:'Up',KeyZ:'Left',KeyX:'Right',KeyK:'High',KeyL:'Lights',KeyV:'Wiper',Space:'Park',Digit1:'M1',Digit2:'M2'}
+ const keys={KeyT:'Pilot',KeyU:'Cruise',KeyJ:'Guidance',BracketLeft:'Slower',BracketRight:'Faster',KeyY:'Traffic',KeyM:'Mode',KeyB:'Belt',KeyF:'Start',KeyG:'D',KeyR:'R',KeyN:'N',KeyP:'P',KeyQ:'Down',KeyE:'Up',KeyZ:'Left',KeyX:'Right',KeyK:'High',KeyL:'Lights',KeyV:'Wiper',Space:'Park',Digit1:'M1',Digit2:'M2'}
  $('reveal').onclick=()=>{$('immersive').checked=!$('immersive').checked;ui()}
- const continuous={KeyW:'gas',KeyS:'brake',KeyA:'left',KeyD:'right',KeyH:'horn'}
+ const continuous={ShiftLeft:'gentle',ShiftRight:'gentle',KeyW:'gas',KeyS:'brake',KeyA:'left',KeyD:'right',KeyH:'horn'}
  addEventListener('keydown',e=>{
   if(paused||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
@@ -273,18 +330,25 @@ async function drive(){
   if(!keys[k]&&!continuous[k]&&k!=='KeyC')return
   e.preventDefault();if(e.repeat)return
   sound.unlock()
-  if(continuous[k])held.add(continuous[k])
+  if(continuous[k]){manual(continuous[k]);held.add(continuous[k])}
   else if(k==='KeyC'){
    const list=['Driver','Chase','Hood','Exterior','Passenger','Rear',...detail]
    view(list[(list.indexOf(shot)+1)%list.length])
-  }else act(keys[k])
+  }else if(longKeys.includes(keys[k]))begin(keys[k])
+  else act(keys[k])
  })
- addEventListener('keyup',e=>held.delete(continuous[e.code]))
- function clearInput(){held.clear();pointers.clear();drag=null;readInput()}
+ function releaseHorn(){if(!heldDown('horn'))sound.effect('horn',false)}
+ function releasePointer(e){if(pointers.delete(e.pointerId))releaseHorn()}
+ addEventListener('keyup',e=>{
+  held.delete(continuous[e.code])
+  if(e.code==='KeyH')releaseHorn()
+  if(keys[e.code])finish(keys[e.code])
+ })
+ function clearInput(){clearPress();held.clear();pointers.clear();releaseHorn();drag=null;readInput()}
  addEventListener('blur',()=>{clearInput();if(s.ready&&!paused)pause(true)})
  for(const b of Array.from(document.querySelectorAll('[data-hold]'))){
-  b.onpointerdown=e=>{sound.unlock();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b.getAttribute('data-hold'));pressed(b,true)}
-  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{pointers.delete(e.pointerId);pressed(b,false)}
+  b.onpointerdown=e=>{sound.unlock();b.setPointerCapture(e.pointerId);manual(b.dataset.hold);pointers.set(e.pointerId,b.dataset.hold);pressed(b,true)}
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{releasePointer(e);pressed(b,false)}
  }
  const ray=new T.Raycaster()
  ray.layers.enable(1)
@@ -309,7 +373,8 @@ async function drive(){
   if(e.button!==0)return
   sound.unlock();canvas.setPointerCapture(e.pointerId)
   const [k]=pick(e,true)
-  if(['Horn','Gas','Brake'].includes(k)){pointers.set(e.pointerId,k.toLowerCase());return}
+  if(['Horn','Gas','Brake'].includes(k)){manual(k.toLowerCase());pointers.set(e.pointerId,k.toLowerCase());return}
+  if(longKeys.includes(k))begin(k)
   drag={key:k,x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId}
  }
  canvas.onpointermove=e=>{
@@ -317,6 +382,7 @@ async function drive(){
   const x=e.clientX-drag.x,y=e.clientY-drag.y
   drag.moved ||= Math.hypot(x,y)>5
   if(!drag.moved)return
+  if(longKeys.includes(drag.key))clearPress()
   if(drag.key==='P')return
   if(drag.key==='Play'){
    if(Math.abs(y)>12){act(y<0?'Louder':'Quieter');drag.y=e.clientY}
@@ -330,14 +396,15 @@ async function drive(){
   pitch=T.MathUtils.clamp(drag.pitch-y*.005,shot==='Studio'?-.14:orbiting()?-.209:-1.29,shot==='Studio'?.71:1.32)
  }
  canvas.onpointerup=e=>{
-  pointers.delete(e.pointerId)
+  releasePointer(e)
   if(!drag||e.pointerId!==drag.id)return
   if(drag.key==='P'&&drag.moved){
    const dy=e.clientY-drag.y;drag=null
    if(Math.abs(dy)>12)act(dy>0?'D':'R')
    return
   }
-  const moved=drag.moved;drag=null
+  const moved=drag.moved,key=drag.key;drag=null
+  if(longKeys.includes(key)){finish(key);return}
   if(moved)return
   const [k,uv]=pick(e)
   if(k==='Driver'){if(s.seated)view('Driver');else act('Enter')}
@@ -345,7 +412,8 @@ async function drive(){
   else if(k==='Bench')view('Rear')
   else if(doors.includes(k)||buttons[k]||k?.startsWith('Mirror')||k?.startsWith('Back')||['Touch','Setup','Hold','Play','Louder','Quieter','Max','RearHeat','FanDown','FanUp'].includes(k))act(k,uv)
  }
- canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null}
+ canvas.onlostpointercapture=releasePointer
+ canvas.onpointercancel=e=>{clearPress();releasePointer(e);drag=null}
  canvas.onwheel=e=>{
   if(orbiting())distance=T.MathUtils.clamp(distance+e.deltaY*.006,3.25,shot==='Studio'?9.4:15)
   if(!inside())return
@@ -359,7 +427,7 @@ async function drive(){
   paused=on;clearInput();releasePhoto()
   if(on){
    playing=!music.paused;music.pause()
-   for(const k of ['night','rain','motion'])pressed($(k),s[k])
+   for(const k of ['night','rain','motion','dusk'])pressed($(k),s[k])
    $('settings').showModal()
   }else{
    $('settings').close()
@@ -370,13 +438,25 @@ async function drive(){
  $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
  $('settings').oncancel=e=>{e.preventDefault();pause(false)}
  $('reset').onclick=()=>{
-  Object.assign(s,initial(),{best:s.best,rain:s.rain,night:s.night,motion:s.motion,presets:s.presets})
+  sound.effect('startup',false)
+  Object.assign(s,initial(),{best:s.best,personal:s.personal,driftBest:s.driftBest,rain:s.rain,night:s.night,dusk:s.dusk,motion:s.motion,presets:s.presets})
+  if(city){
+   const [x,z]=[[-560,1556],[29,1486],[300,1227],[141,877],[-12,525],[-467,-790]][+$('destination').value]
+   s.index=closest(x,z)
+   const p=course[s.index]
+   s.x=p.x+p.nx*1.95;s.z=p.z+p.nz*1.95;s.yaw=Math.atan2(-p.nz,p.nx)
+   s.roadM=s.index*length/course.length
+   s.traffic=urbanTraffic(30,s.roadM)
+  }
   hold=false;pressed($('hold'),false);dash.menu('Home');view('Exterior');pause(false)
  }
- for(const k of ['night','rain','motion'])$(k).onclick=()=>{command(s,k);pressed($(k),s[k])}
+ for(const k of ['night','rain','motion','dusk'])$(k).onclick=()=>{command(s,k);pressed($(k),s[k])}
  $('quality').onchange=()=>{
   scale=1;resize();period=frames=0
-  const resolution=$('quality').value==='max'?4096:$('quality').value==='eco'?1024:2048
+  shadows()
+ }
+ function shadows(){
+  const resolution=$('quality').value==='max'?4096:$('quality').value==='eco'||scale<.8?1024:2048
   scene.traverse(o=>{
    if(!o.isDirectionalLight||!o.castShadow||o.shadow.mapSize.x===resolution)return
    o.shadow.mapSize.setScalar(resolution);o.shadow.map?.dispose();o.shadow.map=null
@@ -384,7 +464,8 @@ async function drive(){
  }
  $('leather').onchange=()=>mats.Leather.color.set($('leather').value)
  if(!sound.available)add($('levels'),'p','No recordings included. Vehicle audio is silent.')
- else for(const [k,title] of Object.entries({motor:'Powertrain',air:'Road'})){
+ else for(const [k,title] of Object.entries({motor:'Powertrain',air:'Road',horn:'Horn'})){
+  if(!(k in sound.volume))continue
   const label=add($('levels'),'label',title),slider=add(label,'input','')
   slider.type='range';slider.value=sound.volume[k]*100;slider.oninput=()=>sound.volume[k]=slider.value/100
  }
@@ -397,7 +478,7 @@ async function drive(){
  function weather(sweep){
   wet.clearRect(0,0,1100,620)
   if(!s.rain||shot==='Studio')return
-  wet.strokeStyle='#dcecff70';wet.beginPath()
+  wet.strokeStyle=city?'#dcecff3a':'#dcecff70';wet.beginPath()
   for(let i=0;i<560;i++){
    const x=i*733%1100,y=(i*673+s.time*(inside()?18:770))%620
    if(shot==='Driver'&&s.wiper&&x>180&&x<960&&y<365&&y>195-sweep*187)continue
@@ -410,51 +491,63 @@ async function drive(){
   try{frame(now)}catch(error){
    if(!gpu)throw error
    console.error(error)
-   location.hash='webgl';location.reload()
+   location.hash=city?'colombo':'circuit';location.reload()
   }
  }
  function frame(now){
-  const dt=Math.min(.1,(now-(last??now))/1000);last=now
+  const frameTime=(now-(last??now))/1000,dt=Math.min(.1,frameTime);last=now
   if(!paused){
    readInput();elapsed+=dt
    while(elapsed>=tick){step(s,input);elapsed-=tick}
+   if(s.recordChanged){
+    s.recordChanged=false
+    if(!save(s))notify('Records are session only · storage unavailable')
+   }
    rig.position.set(s.x,.013,s.z);rig.rotation.y=s.yaw
    car.rotation.set(s.motion?s.pitch:0,0,s.motion?s.roll:0)
    for(const p of parts)p.obj.quaternion.fromArray(p.sample.evaluate(s.opening[p.id]||0))
    const sweep=dash.animate(s.time<pressTime?lastKey:'')
    if(shot==='Studio'&&s.gear!=='P')view('Driver')
-   updateTrack(s,shot==='Studio');position()
+   updateTrack(s,shot==='Studio',$('quality').value==='eco'||scale<.8);position()
    renderer.toneMappingExposure=shot==='Studio'?.91:s.night?(inside()?1.02:.92):1
+   if(city)s.districtCoast=T.MathUtils.smoothstep(s.z,40,280)*(1-T.MathUtils.smoothstep(s.z,850,1110))
    sound.update(s,inside())
    refresh-=dt
    if(refresh<=0){
-    refresh=1/24;ui();dash.displays();weather(sweep)
+    refresh=scale<.8?1/15:1/24;ui();dash.displays(shot==='Driver'&&(scale<.8||$('quality').value==='eco'));weather(sweep)
    }
    exteriorReflections()
    dash.reflect(renderer,scene,rig,$('mirrors').checked,inside(),camera.position,$('quality').value==='eco'||scale<.8)
+   if(city&&scale<.8&&renderer.isWebGLRenderer){
+    renderer.shadowMap.autoUpdate=false
+    renderer.shadowMap.needsUpdate=frames%3===0
+   }else renderer.shadowMap.autoUpdate=true
    if(shot==='Studio'&&renderer.isWebGLRenderer&&$('quality').value==='max'){
     photo??=studioPass(renderer,scene,camera)
     photo.draw(s,!s.ready&&!s.boot&&!s.signal&&!s.wiper&&s.time-s.welcome>4)
    }else renderer.render(scene,camera)
-   frames++;period+=dt
+   if(frameTime<1){frames++;period+=frameTime}
    if(period>=2){
     const fps=frames/period,old=scale
     $('stats').textContent=(gpu?'WebGPU':'WebGL 2')+' · '+Math.round(fps)+' FPS · '+canvas.width+' × '+canvas.height
     // Spend more of the frame budget on fine labels when inspecting a parked cabin.
     const inspect=s.gear==='P'&&inside()
-    const delta=fps<(inspect?26:48)?-.1:fps>(inspect?34:57)?.05:0
-    scale=$('quality').value==='auto'?T.MathUtils.clamp(scale+delta,.65,1):1
-    if(old!==scale)resize()
+    const delta=fps<(inspect?30:38)?-.1:fps>51?.05:0
+    scale=$('quality').value==='auto'?T.MathUtils.clamp(scale+delta,.5,1):1
+    if(old!==scale){resize();if((old<.8)!==(scale<.8))shadows()}
     period=frames=0
    }
   }
   requestAnimationFrame(renderFrame)
  }
- if(!gpu&&location.hash==='#webgpu')notify('WebGPU unavailable · using WebGL 2')
+ if(!gpu&&location.hash.includes('webgpu'))notify('WebGPU unavailable · using WebGL 2')
  view('Exterior');$('status').hidden=true
  requestAnimationFrame(renderFrame)
 }
-drive().catch(e=>{
+if(!location.hash){
+ $('locations').hidden=false;$('status').hidden=true
+ for(const id of ['colombo','circuit'])$(id).onclick=()=>{location.hash=id;location.reload()}
+}else drive().catch(e=>{
  console.error(e)
- if(location.hash==='#webgpu'){location.hash='webgl';location.reload();return}
+ if(location.hash.includes('webgpu')){location.hash=city?'colombo':'circuit';location.reload();return}
  $('status').textContent='Unable to load the M5. Use a current WebGL 2 browser. '+e.message})

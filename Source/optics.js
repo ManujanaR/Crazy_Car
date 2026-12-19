@@ -75,7 +75,7 @@ export function optics(car,s){
   for(const m of mirrors)m.o.material=inside&&enabled?m.live:m.original
   if(!inside||!enabled&&s.gear!=='R'){wasInside=false;return}
   if(economy&&wasInside&&s.time<nextUpdate&&nextUpdate-s.time<.1)return
-  wasInside=true;nextUpdate=s.time+1/30
+  wasInside=true;nextUpdate=s.time+(economy?1/20:1/30)
   const shadow=renderer.shadowMap.autoUpdate
   // Keep the reverse beam in the scene while excluding the vehicle from the feed.
   renderer.shadowMap.autoUpdate=false

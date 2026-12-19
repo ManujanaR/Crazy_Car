@@ -1,6 +1,6 @@
 # Crazy_Car
 
-An independent Three.js driving simulator inspired by the BMW M5 G90. Explore the cabin, open the doors, hood and trunk, or drive a timed lap on a fictional test circuit. The finished build runs offline in a WebGL 2 browser.
+An independent Three.js driving simulator inspired by the BMW M5 G90. Explore the cabin, open the doors, hood and trunk, drive a timed lap on a fictional test circuit or follow the Colombo waterfront from Fort to Kollupitiya. The finished build runs offline in a WebGL 2 browser.
 
 ## Try the simulation without a car model
 
@@ -9,9 +9,10 @@ Install Node.js 22 and npm. From the repository root, run the automated driving 
 ```sh
 npm install --prefix Source
 node Source/test-drive.mjs
+node Source/test-colombo.mjs --colombo
 ```
 
-The test exercises startup, shifting, collisions and a complete lap. It runs in the terminal and needs no graphics hardware or downloaded model.
+The test exercises M Setup combinations, shifting, launch and sprint times, drift scoring, collisions, traffic and complete manual-input and Autopilot laps. It runs in the terminal and needs no graphics hardware or downloaded model.
 
 ## Build the interactive car
 
@@ -27,7 +28,9 @@ node Source/build.mjs --drive
 node Source/verify.mjs --drive
 ```
 
-Open `Drive.html` locally. Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
+Open `Drive.html` locally and select Colombo or the private circuit. Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
+
+In Drive, release the pedals and press **T** for Autopilot or **Y** to cycle traffic. Use **1 / 2** for M presets and **M** for display modes. The in-car **Apps → Telemetry** screen shows laps, drifts and acceleration runs.
 
 See the [controls and model viewer guide](Source/README.md) for camera views, settings and limitations.
 
@@ -39,6 +42,6 @@ Start with the [contributor guide](CONTRIBUTING.md). You can work on physics and
 
 Crazy_Car's original simulator code is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Dependencies retain their own licenses.
 
-The model by MattDoesBlender and its adaptations are credited separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The repository excludes the model, textures, reference media and generated builds. Generated HTML embeds the car and its textures. Keep those files local.
+The model by MattDoesBlender and its adaptations are credited separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See [map and asset credits](Source/README.md#map-textures-and-audio) for OpenStreetMap ODbL data and Poly Haven CC0 textures. The repository excludes the model, vehicle textures, reference media and generated builds. Generated HTML embeds the car and its textures. Keep those files local.
 
 This is an unofficial simulation with approximate vehicle behavior.

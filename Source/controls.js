@@ -201,11 +201,11 @@ export function controls(car,s,targets){
   const cx=side*.006
   part(buttons,new T.TorusGeometry(.009,.00065,8,48),satin,cx,0,.002)
   if(leftSide){
-   cap(buttons,'Mode','+',cx,.004,.015,.007,.002)
-   cap(buttons,'Hybrid','−',cx,-.004,.015,.007,.002)
-   cap(buttons,'Lights','≡D',-.018,.007,.016,.009,.002)
-   cap(buttons,'High','AUTO',-.018,-.006,.016,.009,.002)
-   mark(buttons,'MODE',cx,-.012,.002,.014,.004)
+   cap(buttons,'Faster','+',cx,.004,.015,.007,.002)
+   cap(buttons,'Slower','−',cx,-.004,.015,.007,.002)
+   cap(buttons,'Cruise','ACC',-.018,.007,.016,.009,.002)
+   cap(buttons,'Pilot','AP',-.018,-.006,.016,.009,.002)
+   cap(buttons,'Gap','GAP',cx,-.012,.019,.006,.002)
   }else{
    const scroll=roller(buttons,cx,0,.003,.005,.013)
    bind(scroll,'Play')
@@ -247,7 +247,7 @@ export function controls(car,s,targets){
     else if(k==='M1'||k==='M2')o.position.z+=.003
     else o.translateZ(-.0018)
    }
-   const active=k==='MirrorSide'&&s.mirrorSide||k==='Start'&&s.ready||k===s.gear||k==='Park'&&s.park||k==='Hazard'&&s.signal===3||k==='High'&&s.high
+   const active=k==='Pilot'&&s.pilot||k==='Cruise'&&s.cruise||k==='MirrorSide'&&s.mirrorSide||k==='Start'&&s.ready||k===s.gear||k==='Park'&&s.park||k==='Hazard'&&s.signal===3||k==='High'&&s.high
    const label=o.children[0]?.material
    if(label?.map&&k!=='Hazard')label.color.set(active&&k!=='Start'?0xff464a:s.ready||s.seated?0xf5faff:0x6e747e)
   }

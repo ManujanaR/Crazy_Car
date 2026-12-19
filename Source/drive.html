@@ -2,13 +2,15 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M5 G90 · Private test circuit</title>
+<title>Crazy Car · Colombo & Circuit</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}#weather{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
 button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,dialog{border:1px solid #ffffff30;color:inherit;background:#0a111be8;border-radius:9px;box-shadow:0 4px 16px #0002}button,select{padding:10px 14px;cursor:pointer;touch-action:none;font-weight:600;font-size:13px}button:hover,button:focus-visible,button[aria-pressed=true],button:active{color:var(--blue);border-color:var(--blue);background:#112b40}button:disabled{opacity:.5}a{color:var(--blue)}
 header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,#timer,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}#timer{padding:11px 17px;letter-spacing:1px;font-variant-numeric:tabular-nums}
 #guide,#notice,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;padding:14px 21px}#guide{bottom:12%;font-size:15px;background:#f2f7fc;color:#0d1927;border:none}#guide:hover{background:var(--blue)}#notice{top:12%;pointer-events:none}#status{top:43%}
-#panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#meter{display:flex;align-items:center;gap:12px;padding:8px 16px;font-variant-numeric:tabular-nums}#speed{font-size:26px}#gear{color:var(--blue);font-size:21px}#state{white-space:pre-line;font-size:11px;font-weight:700}#pedals button{min-height:46px;min-width:52px}
+#panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#meter{display:flex;align-items:center;gap:12px;padding:8px 16px;font-variant-numeric:tabular-nums}#speed{font-size:26px}#gear{color:var(--blue);font-size:21px}#state{white-space:pre-line;font-size:11px;font-weight:700}#systems{position:fixed;left:2.3%;bottom:calc(3% + 66px);padding:9px 14px;font-size:12px;font-weight:650;color:var(--blue);pointer-events:none}
+#systems:empty,.immersive #systems{display:none}
+#pedals button{min-height:46px;min-width:52px}
 dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{background:#060b14a6;backdrop-filter:blur(5px)}dialog p{line-height:1.65;color:#c9d4e3}dialog label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}dialog input{max-width:55%}audio{width:100%;height:34px;margin:8px 0}#resume{float:right}.muted{font-size:12px;color:#a6b2c6}
 @media(max-width:800px),(max-height:550px){small,#timer{display:none}button,select{font-size:12px;padding:8px}#guide{bottom:15%;font-size:13px;padding:10px}#meter{padding:5px 9px;gap:5px}#speed{font-size:18px}#pedals button{min-width:30px;min-height:40px}#notice{top:17%}#panel{max-height:calc(100dvh - 127px)}}
 @media(max-width:530px){#meter{position:fixed;left:2%;bottom:10%}#guide{bottom:19%}#brand{font-size:18px}#brand i{height:15px;width:17px}header{top:2%}footer{justify-content:center}}
@@ -20,6 +22,21 @@ dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;backgro
 @media(pointer:coarse){.immersive #reveal{opacity:.7}}
 #guide{bottom:3%;font-size:13px;padding:11px 16px}
 @media(max-width:940px){#guide{bottom:19%}}
+#locations{position:fixed;inset:0;overflow:auto;background:radial-gradient(ellipse at 65% 0%,#23364a,transparent 65%),#080e15;color:#f3f7ff}
+#locations main{max-width:1070px;width:92%;margin:auto;padding:clamp(24px,10vh,140px) 0}
+#locations h1{font-size:clamp(32px,5vw,66px);letter-spacing:-.05em;margin:16px 0 36px;font-weight:550}
+#routes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#routes button{text-align:left;overflow:hidden;padding:0;border-radius:15px;background:#111d29;font-weight:400}
+#routes button:hover,#routes button:focus-visible{outline:2px solid #8bdaff}
+#routes svg{width:100%;display:block}
+#routes strong,#routes span{display:block;margin:14px 22px}
+#routes strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.035em}
+#routes span{font-size:14px;color:#c7d3e1;margin-bottom:22px}
+#routes b{float:right;color:#99d3fa}
+#locations p{margin-top:24px;color:#adbcd0;line-height:1.6}
+#locations small{margin:0;color:#adcee6}
+#credit{position:fixed;bottom:2px;left:6px;font-size:10px;background:#0009;padding:0 4px}
+@media(max-width:640px){#routes{grid-template-columns:1fr}#routes svg{height:150px;object-fit:cover}#locations h1{margin-bottom:15px}}
 </style>
 <body>
 <canvas id="view" aria-label="Interactive M5. Drag to look around or click a panel, seat or switch."></canvas>
@@ -29,12 +46,15 @@ dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;backgro
 <div><select id="camera" aria-label="Camera"></select> <button id="controls" aria-expanded="false">Controls</button> <button id="pause" aria-label="Pause and settings">Ⅱ</button></div></header>
 <button id="guide" hidden></button>
 <div class="plate" id="notice" role="status" hidden></div>
+<div id="systems" class="plate"></div>
 <footer><div id="meter" class="plate"><b id="gear">P</b><b id="speed">0</b><span>km/h</span><span id="state">OFF</span></div>
 <div id="pedals"><button data-hold="left" aria-label="Steer left">◀</button> <button data-hold="right" aria-label="Steer right">▶</button> <button id="hold">Hold brake</button> <button data-hold="brake">Brake</button> <button data-hold="gas">Gas</button></div></footer>
 <section id="panel" class="plate" hidden></section>
 <dialog id="settings">
 <button id="resume">Resume</button><h2>Session paused</h2>
-<h3>Test circuit</h3>
+<div class="row"><button id="switch">Change location</button><button id="dusk">Golden hour</button></div>
+<label id="places" hidden>Start point <select id="destination"><option value="0">Fort Station</option><option value="1">York Street</option><option value="2">Old Parliament</option><option value="3">One Galle Face</option><option value="4">Galle Face Green</option><option value="5">Kollupitiya</option></select></label>
+<h3 id="place">Test circuit</h3>
 <div class="row"><button id="reset">Reset to pits</button><button id="night">Night</button><button id="rain">Rain</button><button id="motion">Body motion</button></div>
 <label>Paint <select id="paint"><option value="gray">Matte graphite</option><option value="blue" selected>Metallic blue</option></select></label>
 <label>Leather <select id="leather"><option value="#b40d21">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
@@ -47,12 +67,42 @@ dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;backgro
 <h3>Sound mix</h3><div id="levels"></div>
 <label>Local music <input id="file" type="file" accept="audio/*"></label>
 <audio controls id="music"></audio>
+<p class="muted">Sky and asphalt by <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · CC0. Optional <a href="https://commons.wikimedia.org/wiki/File:Sea_waves.wav" target="_blank" rel="noopener">Sea waves</a> by Ganesh Mohan T, trimmed and mixed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Rain by ジダネ · public domain.</p>
 <h3>Keyboard</h3>
-<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Q / E &nbsp; Paddles · 1 / 2 &nbsp; M profiles · Z / X &nbsp; Indicators · H &nbsp; Horn pad (silent) · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
+<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Shift + W &nbsp; Partial throttle · Q / E &nbsp; Paddles · Hold Q &nbsp; Boost · 1 / 2 &nbsp; M profiles (hold 2 s to save) · M &nbsp; Mode (hold 2 s for Track) · Z / X &nbsp; Indicators · H &nbsp; Horn (hold) · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
+<p>For Launch Control, select Drive, hold the brake and recall M2 with its default settings. Hold W until the launch flag appears, then release the brake. Hold Q above 30 and below 150 km/h for Boost. Open Apps → Telemetry on the center display for laps, drifts and sprints. An asterisk marks an unranked lap.</p>
+<p>T &nbsp; Autopilot in Road · U &nbsp; Adaptive cruise · J &nbsp; Lane guidance · [ / ] &nbsp; Target speed · Y &nbsp; Cycle traffic density. Gas, brake or steering cancels Autopilot.</p>
 <p class="muted">Offline simulation with approximate dynamics. Drag to look around. Double-click to center the view. Choose Wheel, Door or Console for close-up controls. Scroll on a roller to adjust music. Hold the brake when starting, shifting or releasing the parking brake.</p>
 <p class="muted"><a href="https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141" target="_blank" rel="noopener">Model by MattDoesBlender</a> · Adapted under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
 </dialog>
 <div class="plate" role="status" id="status">Loading the M5…</div>
+<a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
+<section id="locations" hidden>
+<main><small><i></i> &nbsp; M5 G90 &nbsp; / &nbsp; CRAZY CAR</small><h1>Choose your drive</h1>
+<div id="routes">
+<button id="colombo"><svg aria-hidden="true" viewBox="0 0 480 226">
+<defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#647397"/><stop offset=".48" stop-color="#f29371"/><stop offset=".74" stop-color="#ffc684"/><stop offset="1" stop-color="#c5594d"/></linearGradient>
+<pattern id="windows" width="9" height="5" patternUnits="userSpaceOnUse"><rect width="9" height="5" fill="#363650"/><rect width="7" height="3" fill="#e9957288"/></pattern></defs>
+<path fill="url(#twilight)" d="M0 0H480V226H0Z"/><circle cx="332" cy="135" r="37" fill="#ffe8ab"/>
+<path fill="#794852" d="M0 164V110H78V133H159V77H172V112H222V141H250V126H278V151H382V129H412V94H419V153H480V168Z"/>
+<path fill="url(#windows)" d="M21 161V69H54V161M60 161V69H93V161M109 161V92H134V161M177 161V35L201 29V89H229V61L251 65V161H229V99H201V161"/>
+<path fill="#263046" d="M0 172V147H41V152H121V137H150V155H250V145H284V163H480V173Z"/>
+<path stroke="#ffe6a3" stroke-width="2" d="M265 177h121m-85 5h69m-83 7h63m-36 5h49m-75 6h60m-41 8h26"/>
+<path fill="#161e2a" d="M0 197L480 213V226H0M404 212Q435 146 422 94Q445 155 417 215M422 95Q389 77 355 123Q396 93 422 95Q380 105 394 148Q400 117 422 95Q461 103 472 139Q473 97 422 95Q437 73 480 80Q442 56 422 95Q429 46 390 48Q417 70 422 95"/>
+</svg><strong>Colombo 2026 <b>↗</b></strong><span>Fort to Galle Face · 3.7 km each way</span></button>
+<button id="circuit"><svg aria-hidden="true" viewBox="0 0 480 226"><defs><linearGradient id="clear" x2="0" y2="1"><stop stop-color="#286da1"/><stop offset="1" stop-color="#f1f4e5"/></linearGradient></defs>
+<path fill="url(#clear)" d="M0 0H480V226H0Z"/><path fill="#6b92a3" d="M0 121L84 82L151 110L210 91L270 112L354 74L480 119V180H0"/>
+<path fill="#385843" d="M0 110L185 135L320 119L480 102V226H0"/><path fill="#1e3244" d="M0 39L170 100V141H0M312 139V111L480 69V149"/>
+<path fill="#e4ede7" d="M0 42L185 102L0 56M302 113L480 57V71M0 136L241 144L480 137V158L234 145L0 171"/>
+<path fill="#353e49" d="M198 144H280L480 192V226H0V211Z"/>
+<path fill="#f9fafa" d="M202 145L40 226H0L200 145M276 145L480 210V226L272 145"/>
+<path fill="#e0453a" d="M24 203L54 208L101 184L84 181M0 218L31 226H0M423 192L457 203L446 212L412 198"/>
+<path fill="#1a2837" d="M155 142V82H317V142H312V104H160V142"/>
+<path stroke-width="4" stroke="#7bd6ff" d="M170 88H235"/><path stroke-width="4" stroke="#3759b5" d="M170 93H235"/><path stroke-width="4" stroke="#e44a47" d="M170 98H235"/>
+<text x="246" y="98" fill="white" font-size="13" font-weight="bold">CIRCUIT</text></svg><strong>Private circuit <b>↗</b></strong><span>Closed course · 2.39 km · Timed laps</span></button></div>
+<p>Both drives use your M5 and saved setups. Press Esc to change location.</p>
+</main></section>
+<script type="application/json" id="scenery">SCENERY_DATA</script>
 <script type="application/json" id="recordings">RECORDED_AUDIO</script>
 <script type="application/octet-stream" id="asset">ASSET_DATA</script>
 <script>APP_CODE</script></body></html>

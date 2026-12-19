@@ -11,6 +11,22 @@ const gltf=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,f
 const car=gltf.scene
 car.updateMatrixWorld()
 assert.equal(gltf.animations.length,6)
+if(drive&&process.argv.includes('--recordings')){
+ const html=fs.readFileSync('Drive.html','utf8')
+ const bank=JSON.parse(html.split('id="recordings">')[1].split('</script>')[0])
+ for(const [name,frames] of [['startup',40800],['horn',6112]]){
+  if(name==='horn'&&!bank.horn&&!fs.existsSync('Ambience/M5-horn.mp3'))continue
+  const data=Buffer.from(bank[name],'base64')
+  assert.equal(data.length,frames*4,name)
+  const pcm=new Int16Array(data.buffer,data.byteOffset,data.length/2)
+  assert.ok(pcm.some(x=>Math.abs(x)>1000),name)
+  for(let ch=0;ch<2;ch++){
+   const end=pcm[pcm.length-2+ch]
+   if(name==='startup')assert.ok(Math.abs(end)<100)
+   else assert.ok(Math.abs(end-pcm[2*2399+ch])<100,'Horn sustain seam')
+  }
+ }
+}
 if(drive){
  for(const name of ['Steering','Brake','Throttle','WheelFL','WheelFR','WheelRL','WheelRR','BrakeFL','BrakeFR'])assert.ok(car.getObjectByName(name),name)
  for(const door of ['FrontLeft','FrontRight','RearLeft','RearRight'])assert.equal(car.getObjectByName('Window'+door).parent.name,door)
@@ -102,8 +118,30 @@ if(drive){
  s.boot=0;dash.displays()
  dash.menu('Touch',{x:.74,y:.68})
  dash.menu('Touch',{x:.74,y:.68})
- dash.menu('Touch',{x:.61,y:.35})
+ dash.menu('Touch',{x:.37,y:.73})
  assert.equal(s.response,1)
+ for(const k of ['Cruise','Pilot','Gap','Faster','Slower','Mode','Setup','Down','Up']){
+  assert.ok(dash.targets.some(o=>o.userData.action===k),k)
+ }
+ for(let i=0;i<10;i++){
+  dash.menu('Touch',{x:(i%4+.5)/4,y:.74-Math.floor(i/4)*.22})
+  dash.displays()
+ }
+ assert.equal(s.dsc,1);assert.equal(s.steering,1);assert.equal(s.suspension,1)
+ s.ready=true
+ for(let i=0;i<4;i++){
+  dash.menu('Home')
+  dash.menu('Touch',{x:.04,y:.74})
+  dash.menu('Touch',{x:.88,y:.35})
+  dash.menu('Touch',{x:(i+.5)/4,y:.55})
+  s.time+=.4;dash.displays();assert.ok(litPixels(media))
+ }
+ command(s,'Track',false,true);dash.displays()
+ assert.ok(!litPixels(media)&&litPixels(cluster))
+ command(s,'Mode');dash.displays();assert.ok(litPixels(media))
+ dash.displays(true);assert.equal(media.width,1024);assert.equal(cluster.height,342)
+ dash.displays();assert.equal(media.width,2048);assert.ok(litPixels(media))
+ s.ready=false
  dash.menu('Home')
  dash.menu('Touch',{x:.22,y:.1})
  assert.equal(s.temp,22)
