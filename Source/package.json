@@ -1,0 +1,11 @@
+{
+  "name": "g90-review",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "three": "0.186.0",
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.21.5"
+  }
+}

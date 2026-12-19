@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M5 G90 · Private test circuit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}#weather{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,dialog{border:1px solid #ffffff30;color:inherit;background:#0a111be8;border-radius:9px;box-shadow:0 4px 16px #0002}button,select{padding:10px 14px;cursor:pointer;touch-action:none;font-weight:600;font-size:13px}button:hover,button:focus-visible,button[aria-pressed=true],button:active{color:var(--blue);border-color:var(--blue);background:#112b40}button:disabled{opacity:.5}a{color:var(--blue)}
+header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,#timer,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}#timer{padding:11px 17px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#guide,#notice,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;padding:14px 21px}#guide{bottom:12%;font-size:15px;background:#f2f7fc;color:#0d1927;border:none}#guide:hover{background:var(--blue)}#notice{top:12%;pointer-events:none}#status{top:43%}
+#panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#meter{display:flex;align-items:center;gap:12px;padding:8px 16px;font-variant-numeric:tabular-nums}#speed{font-size:26px}#gear{color:var(--blue);font-size:21px}#state{white-space:pre-line;font-size:11px;font-weight:700}#pedals button{min-height:46px;min-width:52px}
+dialog{width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{background:#060b14a6;backdrop-filter:blur(5px)}dialog p{line-height:1.65;color:#c9d4e3}dialog label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}dialog input{max-width:55%}audio{width:100%;height:34px;margin:8px 0}#resume{float:right}.muted{font-size:12px;color:#a6b2c6}
+@media(max-width:800px),(max-height:550px){small,#timer{display:none}button,select{font-size:12px;padding:8px}#guide{bottom:15%;font-size:13px;padding:10px}#meter{padding:5px 9px;gap:5px}#speed{font-size:18px}#pedals button{min-width:30px;min-height:40px}#notice{top:17%}#panel{max-height:calc(100dvh - 127px)}}
+@media(max-width:530px){#meter{position:fixed;left:2%;bottom:10%}#guide{bottom:19%}#brand{font-size:18px}#brand i{height:15px;width:17px}header{top:2%}footer{justify-content:center}}
+
+.immersive header,.immersive footer,.immersive #guide,.immersive #panel{display:none}
+#reveal{position:fixed;right:2%;top:3%;display:none}
+.immersive #reveal{display:block;opacity:0}
+.immersive #reveal:hover,.immersive #reveal:focus{opacity:1}
+@media(pointer:coarse){.immersive #reveal{opacity:.7}}
+#guide{bottom:3%;font-size:13px;padding:11px 16px}
+@media(max-width:940px){#guide{bottom:19%}}
+</style>
+<body>
+<canvas id="view" aria-label="Interactive M5. Drag to look around or click a panel, seat or switch."></canvas>
+<canvas id="weather" width="1100" height="620"></canvas>
+<button id="reveal">Controls · I</button><header><div id="brand"><i></i>M5 <small>G90 &nbsp; / &nbsp; Test circuit</small></div>
+<div class="plate" id="timer"></div>
+<div><select id="camera" aria-label="Camera"></select> <button id="controls" aria-expanded="false">Controls</button> <button id="pause" aria-label="Pause and settings">Ⅱ</button></div></header>
+<button id="guide" hidden></button>
+<div class="plate" id="notice" role="status" hidden></div>
+<footer><div id="meter" class="plate"><b id="gear">P</b><b id="speed">0</b><span>km/h</span><span id="state">OFF</span></div>
+<div id="pedals"><button data-hold="left" aria-label="Steer left">◀</button> <button data-hold="right" aria-label="Steer right">▶</button> <button id="hold">Hold brake</button> <button data-hold="brake">Brake</button> <button data-hold="gas">Gas</button></div></footer>
+<section id="panel" class="plate" hidden></section>
+<dialog id="settings">
+<button id="resume">Resume</button><h2>Session paused</h2>
+<h3>Test circuit</h3>
+<div class="row"><button id="reset">Reset to pits</button><button id="night">Night</button><button id="rain">Rain</button><button id="motion">Body motion</button></div>
+<label>Leather <select id="leather"><option value="#c50b24">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
+<label>Immersive driving (I) <input id="immersive" type="checkbox" checked></label>
+<label>Render quality <select id="quality"><option value="native">Native</option><option value="max">Maximum · 1.5×</option><option value="auto">Adaptive</option></select></label>
+<label>Mirrors <input id="mirrors" type="checkbox" checked></label>
+<h3>Sound mix</h3><div id="levels"></div>
+<label>Local music <input id="file" type="file" accept="audio/*"></label>
+<audio controls id="music"></audio>
+<h3>Keyboard</h3>
+<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Q / E &nbsp; Paddles · 1 / 2 &nbsp; M profiles · Z / X &nbsp; Indicators · H &nbsp; Horn · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
+<p class="muted">Offline simulation with synthesized audio and approximate dynamics. Drag to look around. Double-click to center the view. Choose Console for switch access. Hold the brake when starting, shifting or releasing the parking brake.</p>
+<p class="muted"><a href="https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141" target="_blank" rel="noopener">Model by MattDoesBlender</a> · Adapted under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
+</dialog>
+<div class="plate" role="status" id="status">Loading the M5…</div>
+<script type="application/octet-stream" id="asset">ASSET_DATA</script>
+<script>APP_CODE</script></body></html>

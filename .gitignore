@@ -1,0 +1,27 @@
+node_modules/
+.env
+.env.*
+.npmrc
+.aws/
+.codex/
+.agents/
+*.log
+
+# Local models, archives and reference media
+*.glb
+*.gltf
+*.rar
+*.zip
+*.mp4
+*.mov
+/textures/
+/bmw-m5-*/
+/Interior/
+/Exterior/
+/Backup/
+/Review/
+/Model review.html
+
+# Generated pages embed model data. Source HTML templates stay tracked.
+/Drive.html
+/G90.html
