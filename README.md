@@ -18,7 +18,21 @@ These terminal tests cover vehicle behavior, traffic, and manual and Autopilot l
 
 ## Build and play the interactive simulation
 
-The repository does not include the 3D car model or its textures, and there is no hosted playable demo. To build the graphical simulation, you must obtain the specific model separately. The build depends on its exact mesh ordering.
+You can build and play immediately after cloning using the built-in procedural fallback car:
+
+```sh
+git clone https://github.com/ManujanaR/Crazy_Car.git
+cd Crazy_Car
+npm install --prefix Source
+node Source/build.mjs --drive
+node Source/verify.mjs --drive
+```
+
+Open the generated `Drive.html` in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
+
+### Optional: build with the BMW M5 G90 3D model
+
+The repository does not include the third-party 3D car model or its textures, and there is no hosted playable demo. To replace the procedural fallback car with the detailed M5 model, obtain the specific model separately (the build depends on its exact mesh ordering):
 
 1. Obtain [BMW M5 G90 Full Final 11 10 2024 by MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) in its original format. Follow the model's [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) terms.
 2. Unpack the downloaded ZIP, then extract the RAR inside its `source` folder with a RAR 5-compatible tool.
@@ -38,7 +52,7 @@ cp ../G90-original.glb .
 cp -a ../textures .
 ```
 
-4. In a terminal, change into the **Crazy_Car project folder** (the directory containing this README). For example, if the terminal is in the folder containing `Crazy_Car`, run `cd Crazy_Car`. Then install the project dependencies and build:
+4. In a terminal, change into the **Crazy_Car project folder** (the directory containing this README). For example, if the terminal is in the folder containing `Crazy_Car`, run `cd Crazy_Car`. Then rebuild:
 
 ```sh
 npm install --prefix Source
@@ -46,7 +60,7 @@ node Source/build.mjs --drive
 node Source/verify.mjs --drive
 ```
 
-Run those commands from the project folder. The build creates `Drive.html` there. Open it in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
+Then open the updated `Drive.html` in a current desktop browser with WebGL 2 enabled.
 
 Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
 
