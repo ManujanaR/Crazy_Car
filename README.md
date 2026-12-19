@@ -2,33 +2,38 @@
 
 An independent Three.js driving simulator inspired by the BMW M5 G90. Explore the cabin, open the doors, hood and trunk, drive a timed lap on a fictional test circuit or follow the Colombo waterfront from Fort to Kollupitiya. The finished build runs offline in a WebGL 2 browser.
 
-## Try the simulation without a car model
+## Run the model-free tests
 
-Install Node.js 22 and npm. From the repository root, run the automated driving test.
+Clone the repository, install Node.js 22 (which includes npm), and run these commands from the repository root:
 
 ```sh
+git clone https://github.com/ManujanaR/Crazy_Car.git
+cd Crazy_Car
 npm install --prefix Source
 node Source/test-drive.mjs
 node Source/test-colombo.mjs --colombo
 ```
 
-The test exercises M Setup combinations, shifting, launch and sprint times, drift scoring, collisions, traffic and complete manual-input and Autopilot laps. It runs in the terminal and needs no graphics hardware or downloaded model.
+These terminal tests cover vehicle behavior, traffic, and manual and Autopilot laps. They need no car model or graphics hardware, but they are not the graphical driving simulation.
 
-## Build the interactive car
+## Build and play the interactive simulation
 
-The 3D model and its textures are separate downloads. The build depends on the exact mesh ordering of the original file.
+The repository does not include the 3D car model or its textures, and there is no hosted playable demo. To build the graphical simulation, you must obtain the specific model separately. The build depends on its exact mesh ordering.
 
-1. Obtain [BMW M5 G90 Full Final 11 10 2024 by MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) in its original format.
-2. Unpack the ZIP, then extract the RAR inside its `source` folder with a RAR 5 compatible tool.
-3. Copy `Bmw M5 G90 Full Final 11 10 2024.glb` to the repository root as `G90-original.glb`. Copy the entire `textures` directory beside it, preserving filenames.
-4. After installing dependencies above, run the build and model checks.
+1. Obtain [BMW M5 G90 Full Final 11 10 2024 by MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) in its original format. Follow the model's [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) terms.
+2. Unpack the downloaded ZIP, then extract the RAR inside its `source` folder with a RAR 5-compatible tool.
+3. From the extracted model files, copy `Bmw M5 G90 Full Final 11 10 2024.glb` to the repository root and rename it `G90-original.glb`. Copy the complete `textures` directory to the repository root without changing its name or filenames. The resulting paths must be `G90-original.glb` and `textures/`.
+4. From the repository root, install the project dependencies and build the driving page:
 
 ```sh
+npm install --prefix Source
 node Source/build.mjs --drive
 node Source/verify.mjs --drive
 ```
 
-Open `Drive.html` locally and select Colombo or the private circuit. Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
+5. Open the generated `Drive.html` in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
+
+Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
 
 In Drive, release the pedals and press **T** for Autopilot or **Y** to cycle traffic. Use **1 / 2** for M presets and **M** for display modes. The in-car **Apps → Telemetry** screen shows laps, drifts and acceleration runs.
 
