@@ -22,8 +22,23 @@ The repository does not include the 3D car model or its textures, and there is n
 
 1. Obtain [BMW M5 G90 Full Final 11 10 2024 by MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) in its original format. Follow the model's [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) terms.
 2. Unpack the downloaded ZIP, then extract the RAR inside its `source` folder with a RAR 5-compatible tool.
-3. From the extracted model files, copy `Bmw M5 G90 Full Final 11 10 2024.glb` to the repository root and rename it `G90-original.glb`. Copy the complete `textures` directory to the repository root without changing its name or filenames. The resulting paths must be `G90-original.glb` and `textures/`.
-4. From the repository root, install the project dependencies and build the driving page:
+3. From the extracted model files, copy `Bmw M5 G90 Full Final 11 10 2024.glb` into the **Crazy_Car project folder** (the folder containing this README) and rename it `G90-original.glb`. Copy the complete `textures` directory into that same folder without changing its name or filenames. Do not put these files in `Source/` or only beside the `Crazy_Car` folder. Before building, check that the paths exist from the project folder:
+
+```sh
+ls -lh G90-original.glb
+ls textures
+```
+
+If either command reports that the path is missing, move or copy the model and textures into the project folder before continuing.
+
+If you already have `G90-original.glb` and `textures/` in the folder immediately above `Crazy_Car`, run these from the project folder to copy them into the required locations:
+
+```sh
+cp ../G90-original.glb .
+cp -a ../textures .
+```
+
+4. In a terminal, change into the **Crazy_Car project folder** (the directory containing this README). For example, if the terminal is in the folder containing `Crazy_Car`, run `cd Crazy_Car`. Then install the project dependencies and build:
 
 ```sh
 npm install --prefix Source
@@ -31,7 +46,7 @@ node Source/build.mjs --drive
 node Source/verify.mjs --drive
 ```
 
-5. Open the generated `Drive.html` in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
+Run those commands from the project folder. The build creates `Drive.html` there. Open it in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
 
 Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
 

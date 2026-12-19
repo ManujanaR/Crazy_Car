@@ -1,10 +1,16 @@
 import {build} from 'esbuild'
 import {gzipSync} from 'node:zlib'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 
-const drive=process.argv.includes('--drive'), app=drive?'drive':'review'
-if(!process.argv.includes('--html-only'))await import('./assemble.mjs')
+const drive=process.argv.includes('--drive'), app=drive?'drive':'review', htmlOnly=process.argv.includes('--html-only')
+const needed=[...(htmlOnly?['G90-'+app+'.glb']:['G90-original.glb','textures']),'Source/'+app+'.html']
+const missing=needed.filter(p=>!existsSync(p))
+if(missing.length){
+ console.error('Missing required path(s): '+missing.join(', ')+'. Run this from the Crazy_Car folder after placing G90-original.glb and textures/ there (see README.md).')
+ process.exit(1)
+}
+if(!htmlOnly)await import('./assemble.mjs')
 const bundle=await build({entryPoints:[fileURLToPath(new URL(app+'.js',import.meta.url))],bundle:true,minify:true,write:false})
 const data=gzipSync(readFileSync('G90-'+app+'.glb'),{level:4}).toString('base64')
 const audio=drive&&process.argv.includes('--recordings')?(await import('./recordings.mjs')).recordings():{}

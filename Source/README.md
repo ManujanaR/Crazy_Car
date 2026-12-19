@@ -1,6 +1,6 @@
 # G90 model review
 
-Follow the [asset setup instructions](../README.md#build-the-interactive-car) first. The optional standalone viewer opens in a WebGL 2 browser without a server. The reference photos and videos mentioned below are kept outside the repository.
+Follow the [asset setup instructions](../README.md#build-and-play-the-interactive-simulation) first. The optional standalone viewer opens in a WebGL 2 browser without a server. The reference photos and videos mentioned below are kept outside the repository.
 
 The source is [Bmw M5 G90 Full Final 11 10 2024 by MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141). The model and adaptations are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Keep the attribution and license with the model and its derivatives. BMW reference photos are separate.
 
