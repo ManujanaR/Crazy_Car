@@ -17,7 +17,13 @@ Open **Drive.html** in a current desktop browser with WebGL 2 enabled. The singl
 3. Accelerate with **W**, steer with **A / D**, and brake with **S**. The car faces the pit exit. Steer right gently as you join the straight. The clock starts as you cross the checkered line. The lap requires three checkpoints in order and a forward finish.
 4. Stop, then hold the brake for **R** to reverse or **P** to park. Switch off with **F** in Park. Select **Exit seat** under **Controls** to step outside.
 
-The car starts at night with red and black leather. Press **Esc** to switch to daylight, change the leather or select **Maximum** render quality. Maximum targets 1.5× linear resolution at 1080p with a limit of 8.4 megapixels. Adaptive mode lowers resolution when rendering slows down.
+The simulator starts in daylight with matte graphite paint, red and black leather and Adaptive quality. Press **Esc** to change paint, leather, weather or quality. The Performance preset caps rendering at 1.5 megapixels, reduces shadow resolution and throttles rear-camera updates. The settings panel reports the active renderer, recent frame rate and drawing resolution after two seconds.
+
+Choose **Studio** in the camera menu while parked to inspect the car under soft lighting. Drag and zoom as in Exterior view. In WebGL 2, **Maximum** adds a planar floor reflection and 32-sample temporal accumulation while the car is off and stationary. Move the camera to reset sampling. Shifting out of Park leaves the studio. WebGL 2 is the default. The optional WebGPU button restarts the session and requires browser GPU support. WebGPU uses the generated HDR environment instead of the local WebGL reflection probe.
+
+The driving build bakes local shading into vertex colors, retains the supplied paint shading and fits the front and rear tire meshes to 285 mm and 295 mm section widths. The visible sky and lighting maps are procedurally generated and embedded in the offline experience.
+
+Maximum targets 1.5× linear resolution at 1080p with a limit of 8.4 megapixels. Adaptive mode lowers resolution when rendering slows down.
 
 The interior lights come on before the displays. Tap the dark center screen for accessory mode, or start the car to watch the cluster wake first, followed by the center display. The camera lifts toward the road as speed increases. Disable **Body motion** to keep the seated angle fixed. In a cabin view the interface hides while driving. **I** toggles immersive driving. Hover or tap at the top right to reveal controls. For touch driving, turn immersive driving off in settings.
 

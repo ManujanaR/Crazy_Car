@@ -1,6 +1,33 @@
 import * as T from 'three'
 import {canvasMap} from './track.js'
 
+export function paint(m,style){
+ const gray=style!=='blue'
+ m.color.set(gray?0x676564:0x103e8a)
+ m.metalness=gray?.49:.68
+ m.roughness=gray?.43:.18
+ m.clearcoat=gray?.34:1
+ m.clearcoatRoughness=gray?.39:.068
+}
+
+function tireMap(){
+ const t=canvasMap(512,1024,c=>{
+  c.fillStyle='#aaa';c.fillRect(0,0,512,1024)
+  for(const x of [117,201,311,395]){
+   c.fillStyle='#202020';c.fillRect(x-7,0,14,1024)
+   c.fillStyle='#eee';c.fillRect(x+7,0,2,1024)
+  }
+  for(let y=-24;y<=1024;y+=32){
+   for(let side of [-1,1]){
+    c.strokeStyle='#434343';c.lineWidth=5;c.beginPath()
+    c.moveTo(256+side*39,y);c.lineTo(256+side*126,y+12);c.lineTo(256+side*218,y+12);c.stroke()
+   }
+  }
+ })
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.channel=1;t.anisotropy=8;t.colorSpace=T.NoColorSpace
+ return t
+}
+
 // The source uses palette UVs. Keep those for colour and give grain its own metric coordinates.
 export function finishes(car){
  function surface(type){
@@ -38,14 +65,28 @@ export function finishes(car){
   t.colorSpace=T.NoColorSpace;t.channel=1;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8
   return t
  }
+ const tread=tireMap()
  const leather=surface('hide'),seat=surface('seat'),carbon=surface('weave'),optic=surface('prism')
  car.traverse(o=>{
   if(!o.isMesh)return
   const m=o.material,g=o.geometry
-  if(m.name==='Deep metallic blue'){m.roughness=.18;m.clearcoatRoughness=.075}
+  if(m.name==='Deep metallic blue')paint(m,'gray')
+  if(m.name==='Tire'){
+   const p=g.attributes.position,uv=new Float32Array(p.count*2)
+   g.computeBoundingBox()
+   const width=g.boundingBox.max.x-g.boundingBox.min.x
+   for(let i=0;i<p.count;i++){
+    uv[i*2]=(p.getX(i)-g.boundingBox.min.x)/width
+    uv[i*2+1]=Math.atan2(p.getY(i),p.getZ(i))/Math.PI
+   }
+   g.setAttribute('uv1',new T.BufferAttribute(uv,2))
+   m.bumpMap=tread;m.bumpScale=.0014;m.roughness=.82;m.color.setHex(0x242428)
+  }
+  if(m.name==='Rim'){m.color.setHex(0x555a60);m.metalness=.9;m.roughness=.24}
+  if(m.name.startsWith('Graphite wheels')){m.color.setHex(0xa7acb1);m.metalness=.86;m.roughness=.31}
   if(m.name==='Inner glass')m.opacity=.025
   if(m.name==='Headlight lens'||m.name==='Tail glass'){
-   m.roughness=.08;m.metalness=.25;m.opacity=m.name==='Tail glass'?.37:.14
+   m.roughness=.08;m.metalness=.25;m.opacity=m.name==='Tail glass'?.32:.105
   }
   const trim=m.name.startsWith('Carbon'),lamp=m.name==='Lamp housings'
   if(!trim&&!lamp&&!['Upholstery','Leather'].includes(m.name))return
@@ -57,8 +98,11 @@ export function finishes(car){
   g.setAttribute('uv1',new T.BufferAttribute(uv,2))
   m.bumpMap=trim?carbon:lamp?optic:m.name==='Leather'?seat:leather
   m.bumpScale=trim?.00029:lamp?.00038:m.name==='Leather'?.00062:.00025
-  if(m.name==='Leather'){m.roughnessMap=seat}
-  m.roughness=trim?.3:lamp?.21:m.name==='Leather'?.94:.46
+  if(m.name==='Leather'){
+   m.roughnessMap=seat
+   m.color.setHex(0xb40d21)
+  }
+  m.roughness=trim?.3:lamp?.21:m.name==='Leather'?.99:.52
   if(trim){m.metalness=.32;m.roughnessMap=carbon}
   if(lamp){m.metalness=.72;m.color.set(0x737e90)}
   if(m.name==='Upholstery'&&o.parent.name==='Steering'){

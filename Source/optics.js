@@ -25,7 +25,12 @@ export function optics(car,s){
     }
    }
   }
-  if(!name.startsWith('Mirror'))return
+  if(!name.startsWith('Mirror')){
+   if(!o.material.transparent&&/^(Body|Bench|Driver|Passenger|Trunk|RearLeft|RearRight|FrontLeft|FrontRight)$/.test(o.parent.name)){
+    o.userData.reflectInMirrors=true
+   }
+   return
+  }
   const side=name==='MirrorLeft'?1:name==='MirrorRight'?-1:0
   const g=o.geometry,p=g.attributes.position
   g.computeBoundingBox()
@@ -34,11 +39,12 @@ export function optics(car,s){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   const aspect=Math.hypot(size.x,size.z)/size.y
   const rt=new T.WebGLRenderTarget(side?768:1152,side?532:298)
-  const cam=new T.PerspectiveCamera(side?30:17,aspect,.05,1500)
+  const cam=new T.PerspectiveCamera(side?30:8,aspect,.05,1500)
+  cam.layers.enable(3)
   const original=o.material,live=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:true})
   // Set the normal for a driver's-eye adjustment, then reflect the current eye ray in door space.
   const eye=o.worldToLocal(V(.388,1.237,-.235)).sub(center).normalize()
-  const normal=eye.add(V(side*.27,-.07,-1).normalize()).normalize()
+  const normal=eye.add(V(side*.21,side?-.07:.014,-1).normalize()).normalize()
   mirrors.push({o,cam,rt,center,normal,original,live})
  })
  const back=new T.WebGLRenderTarget(1536,512)
@@ -64,10 +70,12 @@ export function optics(car,s){
   light.position.set(.65*side,.72,2.52);light.target.position.set(2*side,-2,29)
   car.add(light,light.target);beams.push(light)
  }
- let cursor=0
- function reflect(renderer,scene,rig,enabled,inside,eye){
+ let cursor=0,nextUpdate=0,wasInside=false
+ function reflect(renderer,scene,rig,enabled,inside,eye,economy){
   for(const m of mirrors)m.o.material=inside&&enabled?m.live:m.original
-  if(!inside||!enabled&&s.gear!=='R')return
+  if(!inside||!enabled&&s.gear!=='R'){wasInside=false;return}
+  if(economy&&wasInside&&s.time<nextUpdate&&nextUpdate-s.time<.1)return
+  wasInside=true;nextUpdate=s.time+1/30
   const shadow=renderer.shadowMap.autoUpdate
   // Keep the reverse beam in the scene while excluding the vehicle from the feed.
   renderer.shadowMap.autoUpdate=false

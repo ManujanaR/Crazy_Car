@@ -9,7 +9,7 @@ button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,d
 header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,#timer,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}#timer{padding:11px 17px;letter-spacing:1px;font-variant-numeric:tabular-nums}
 #guide,#notice,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;padding:14px 21px}#guide{bottom:12%;font-size:15px;background:#f2f7fc;color:#0d1927;border:none}#guide:hover{background:var(--blue)}#notice{top:12%;pointer-events:none}#status{top:43%}
 #panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#meter{display:flex;align-items:center;gap:12px;padding:8px 16px;font-variant-numeric:tabular-nums}#speed{font-size:26px}#gear{color:var(--blue);font-size:21px}#state{white-space:pre-line;font-size:11px;font-weight:700}#pedals button{min-height:46px;min-width:52px}
-dialog{width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{background:#060b14a6;backdrop-filter:blur(5px)}dialog p{line-height:1.65;color:#c9d4e3}dialog label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}dialog input{max-width:55%}audio{width:100%;height:34px;margin:8px 0}#resume{float:right}.muted{font-size:12px;color:#a6b2c6}
+dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{background:#060b14a6;backdrop-filter:blur(5px)}dialog p{line-height:1.65;color:#c9d4e3}dialog label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}dialog input{max-width:55%}audio{width:100%;height:34px;margin:8px 0}#resume{float:right}.muted{font-size:12px;color:#a6b2c6}
 @media(max-width:800px),(max-height:550px){small,#timer{display:none}button,select{font-size:12px;padding:8px}#guide{bottom:15%;font-size:13px;padding:10px}#meter{padding:5px 9px;gap:5px}#speed{font-size:18px}#pedals button{min-width:30px;min-height:40px}#notice{top:17%}#panel{max-height:calc(100dvh - 127px)}}
 @media(max-width:530px){#meter{position:fixed;left:2%;bottom:10%}#guide{bottom:19%}#brand{font-size:18px}#brand i{height:15px;width:17px}header{top:2%}footer{justify-content:center}}
 
@@ -36,10 +36,14 @@ dialog{width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{ba
 <button id="resume">Resume</button><h2>Session paused</h2>
 <h3>Test circuit</h3>
 <div class="row"><button id="reset">Reset to pits</button><button id="night">Night</button><button id="rain">Rain</button><button id="motion">Body motion</button></div>
-<label>Leather <select id="leather"><option value="#c50b24">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
+<label>Paint <select id="paint"><option value="gray">Matte graphite</option><option value="blue">Metallic blue</option></select></label>
+<label>Leather <select id="leather"><option value="#b40d21">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
 <label>Immersive driving (I) <input id="immersive" type="checkbox" checked></label>
-<label>Render quality <select id="quality"><option value="native">Native</option><option value="max">Maximum · 1.5×</option><option value="auto">Adaptive</option></select></label>
+<label>Render quality <select id="quality"><option value="native">Native</option><option value="max">Maximum · 1.5×</option><option value="eco">Performance</option><option value="auto" selected>Adaptive</option></select></label>
 <label>Mirrors <input id="mirrors" type="checkbox" checked></label>
+<p class="muted">Park and choose Studio from the camera menu. Maximum quality adds floor reflections and still-frame smoothing in WebGL 2.</p>
+<p class="muted" id="stats"></p>
+<button id="backend">Try WebGPU · restarts session</button>
 <h3>Sound mix</h3><div id="levels"></div>
 <label>Local music <input id="file" type="file" accept="audio/*"></label>
 <audio controls id="music"></audio>

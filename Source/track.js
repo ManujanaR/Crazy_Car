@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {environment,studio} from './lighting.js'
 import {course,next,obstacles} from './physics.mjs'
 const V=(...v)=>new T.Vector3(...v)
 export function canvasMap(w,h,draw){
@@ -7,7 +8,9 @@ export function canvasMap(w,h,draw){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
  return t
 }
-export function circuit(scene){
+export function circuit(world){
+ const scene=new T.Group(),room=studio()
+ world.add(scene,room)
  let seed=49
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  function grain(base){
@@ -26,6 +29,7 @@ export function circuit(scene){
  }
  const asphalt=grain('#56585a'), grass=grain('#687649')
  const asphaltMat=new T.MeshStandardMaterial({map:asphalt,roughness:.83,side:T.DoubleSide})
+ asphaltMat.bumpMap=asphalt;asphaltMat.bumpScale=.002
  const turf=new T.Mesh(new T.PlaneGeometry(2600,2600),new T.MeshLambertMaterial({map:grass}))
  grass.repeat.set(310,310);turf.rotation.x=-Math.PI/2;turf.position.y=-.045;scene.add(turf)
  function ribbon(a,b,y,h,color,skip=()=>false){
@@ -184,6 +188,7 @@ export function circuit(scene){
    light.position.copy(p);light.intensity=p.y*p.y*2.7*(1-T.MathUtils.smoothstep(i?second:first,155,496))
   })
  }
+ const treeBatches=[]
  for(const [shape,list] of batches){
   const geo=shape==='box'||shape==='bulb'?new T.BoxGeometry():shape==='hill'?new T.IcosahedronGeometry(1,3):new T.PlaneGeometry()
   let mat=new T.MeshLambertMaterial()
@@ -199,35 +204,55 @@ export function circuit(scene){
   if(shape.startsWith('tree'))mat=new T.MeshLambertMaterial({map:canopy(),alphaTest:.41,side:T.DoubleSide})
   const m=new T.InstancedMesh(geo,mat,list.length)
   list.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
+  if(shape.startsWith('tree')){
+   m.computeBoundingSphere()
+   treeBatches.push([m,list])
+  }
   if(shape==='pool'||shape==='bulb')nightFixtures.add(m);else scene.add(m)
  }
- const sky=new T.Mesh(new T.SphereGeometry(1250,48,32),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color()},low:{value:new T.Color()},sun:{value:1}},
-  vertexShader:'varying vec3 dir;void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 dir;uniform vec3 top,low;uniform float sun;
-  void main(){vec3 n=normalize(dir);float t=max(0.,n.y);
-  float d=max(0.,dot(n,normalize(vec3(.5,.38,.78))));
-  gl_FragColor=vec4(mix(low,top,smoothstep(0.,.72,pow(t,.62)))+vec3(1.,.83,.6)*sun*(pow(d,24.)*.45+pow(d,1500.)*3.),1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  }`
- }))
- scene.add(sky)
  const sun=new T.DirectionalLight(0xffefda),fill=new T.HemisphereLight(0xdbeaff,0x929089)
- scene.add(sun,sun.target,fill)
+ world.add(sun,sun.target,fill)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.0035;sun.shadow.bias=-.0002
  Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:45});sun.shadow.camera.updateProjectionMatrix()
- scene.fog=new T.FogExp2(0xe4efff,.0017)
- return s=>{
-  streetLights(s)
-  const n=s.night,r=s.rain,u=sky.material.uniforms
-  u.top.value.set(n?0x040817:r?0x596375:0x4388c8)
-  u.low.value.set(n?0x111c32:r?0xb4bec9:0xe3f0ff)
-  u.sun.value=n||r?0:1;sky.position.set(s.x,0,s.z)
-  scene.fog.color.copy(u.low.value);scene.fog.density=r?.005:.0017
+ const fog=new T.FogExp2(0xe4efff,.0017)
+ // Near trees use two crossed planes. In the distance retain the plane facing the eye.
+ let lastX=Infinity,lastZ=Infinity
+ function foliage(x,z){
+  if((x-lastX)**2+(z-lastZ)**2<18**2)return
+  lastX=x;lastZ=z
+  for(const [mesh,list] of treeBatches){
+   let count=0
+   function keep(i){
+    mesh.setMatrixAt(count,list[i][0]);mesh.setColorAt(count++,list[i][1])
+   }
+   for(let i=0;i<list.length;i+=2){
+    const m=list[i][0].elements,dx=x-m[12],dz=z-m[14],d=dx*dx+dz*dz
+    if(d>520**2)continue
+    if(d<160**2){keep(i);keep(i+1)}
+    else keep(i+Number((dx*m[8]+dz*m[10])**2<d/2))
+   }
+   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
+  }
+ }
+ let previous=''
+ return (s,showroom=false)=>{
+  const n=!showroom&&s.night,r=!showroom&&s.rain
+  const mode=showroom?'studio':n?'night':r?'rain':'day'
+  if(previous!==mode){
+   const old=world.environment
+   world.background=world.environment=environment(mode)
+   old?.dispose()
+   previous=mode
+  }
+  room.visible=showroom;scene.visible=!showroom
+  if(showroom)room.position.set(s.x,0,s.z)
+  else {streetLights(s);foliage(s.x,s.z)}
+  world.fog=showroom?null:fog
+  fog.color.set(n?0x10192a:r?0xa7b1bd:0xe3efff);fog.density=r?.005:.0017
   sun.position.set(s.x+9,14,s.z+12);sun.target.position.set(s.x,0,s.z)
-  sun.intensity=n?.08:r?.6:2.45;fill.intensity=n?.15:r?1.4:1.65
-  scene.environmentIntensity=n?.095:r?.64:.88
+  sun.intensity=n?.08:r?.6:showroom?1.6:2.45
+  fill.intensity=n?.19:r?1.1:showroom?.55:1.22
+  world.environmentIntensity=n?.38:r?.68:showroom?1.1:.72
   asphaltMat.roughness=apron.material.roughness=r?.24:.86
   asphaltMat.envMapIntensity=apron.material.envMapIntensity=r?1.25:.3
  }

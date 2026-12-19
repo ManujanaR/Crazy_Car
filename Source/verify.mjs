@@ -48,11 +48,33 @@ if(drive){
  car.updateMatrixWorld()
  const {initial,command}=await import('./physics.mjs')
  const {cockpit}=await import('./cockpit.js')
- const {finishes}=await import('./finishes.js')
+ const {finishes,paint}=await import('./finishes.js')
  globalThis.document={createElement:()=>createCanvas(1,1),getElementById:()=>({})}
  const surfaces={}
  car.traverse(o=>{if(o.isMesh)surfaces[o.material.name]=o})
  finishes(car)
+ const body=surfaces['Deep metallic blue']
+ const finish=body.material
+ assert.equal(finish.color.getHex(),0x676564)
+ paint(finish,'blue');assert.equal(finish.color.getHex(),0x103e8a)
+ paint(finish,'gray')
+ const shade=surfaces.Leather.geometry.attributes.color
+ assert.ok(shade.normalized&&shade.count===surfaces.Leather.geometry.attributes.position.count)
+ assert.ok(shade.array.some(n=>n<235))
+ for(const id of ['FL','FR','RL','RR']){
+  const tire=car.getObjectByName('Wheel'+id).children.find(m=>m.material.name==='Tire')
+  const width=tire.geometry.boundingBox.getSize(v(0,0,0)).x
+  assert.ok(Math.abs(width-(id[0]==='F'?.285:.295))<.0001)
+  assert.equal(tire.material.bumpMap.channel,1)
+  assert.equal(tire.geometry.attributes.uv1.count,tire.geometry.attributes.position.count)
+ }
+ const {environment}=await import('./lighting.js')
+ for(const mode of ['day','night','rain','studio']){
+  const hdr=environment(mode)
+  assert.equal(hdr.mapping,T.EquirectangularReflectionMapping)
+  assert.ok(hdr.image.data.every(n=>n<0x7c00))
+  hdr.dispose()
+ }
  const s=initial(),dash=cockpit(car,s,k=>command(s,k,true))
  for(const [side,parent] of [['Left','FrontLeft'],['Right','FrontRight'],['Center','Body']]){
   const o=surfaces['Mirror'+side]
@@ -104,7 +126,42 @@ if(drive){
  }}
  for(let i=0;i<3;i++)dash.reflect(renderer,null,car,true,true,v(.391,1.242,-.255))
  assert.equal(calls.size,5)
+ const safe=[]
+ car.traverse(o=>{
+  if(o.userData.reflectInMirrors){
+   assert.ok(!o.userData.parkingDisplay&&!o.material.map?.isRenderTargetTexture)
+   safe.push(o)
+  }
+ })
+ const mirrorCameras=[...calls].filter(cam=>cam.layers.isEnabled(3))
+ assert.equal(mirrorCameras.length,3)
+ for(const cam of mirrorCameras){
+  cam.updateMatrixWorld()
+  let visible=0
+  for(const y of [-.85,-.55,-.25,0,.25,.55,.85])for(const x of [-.95,-.75,-.5,0,.5,.75,.95]){
+   const ray=new T.Raycaster()
+   ray.setFromCamera({x,y},cam)
+   ray.near=cam.near;ray.far=cam.far
+   if(!ray.intersectObjects(safe,false).length)visible++
+  }
+  assert.ok(visible>=25&&visible<49,'mirror should show both car and road')
+ }
  assert.ok([...calls].some(camera=>camera.isOrthographicCamera))
  assert.ok(car.visible&&renderer.shadowMap.autoUpdate)
- console.log('Mirror glass, reverse camera scheduling, switches, screens and lighting states passed')
+ const {studioPass}=await import('./studio.js')
+ const room=new T.Scene(),lens=new T.PerspectiveCamera(30,2,.02,1600)
+ let draws=0
+ const mock={domElement:{width:400,height:200},getClearColor(){},getClearAlpha(){return 1},
+  setRenderTarget(){},setClearColor(){},clear(){},render(o){if(o===room)draws++},
+  toneMapping:T.ACESFilmicToneMapping,outputColorSpace:T.SRGBColorSpace}
+ const studio=studioPass(mock,room,lens)
+ for(let i=0;i<35;i++)studio.draw(s,true)
+ const settled=draws
+ studio.draw(s,true)
+ assert.ok(settled>=32&&draws===settled)
+ lens.position.z=5;studio.draw(s,true)
+ assert.ok(draws>settled)
+ studio.dispose()
+ assert.equal(room.children.length,0)
+ console.log('Mirrors, cameras, switches, screens, paint, lighting, wheels, baked shading and studio scheduling passed')
 }

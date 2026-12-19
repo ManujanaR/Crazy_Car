@@ -61,9 +61,9 @@ export function cockpit(car,s,act){
  reverse.rotation.set(-.19,Math.PI-.16,0,'YXZ')
  const lines=plane(car,.37,.115,.006,.996,.536,canvasMap(640,216,()=>{}))
  lines.userData.parkingDisplay=true;lines.rotation.copy(reverse.rotation);lines.material.transparent=true
- function reflect(renderer,scene,rig,enabled,inside,eye){
+ function reflect(renderer,scene,rig,enabled,inside,eye,economy){
   lines.visible=reverse.visible=inside&&s.gear==='R'
-  lighting.reflect(renderer,scene,rig,enabled,inside,eye)
+  lighting.reflect(renderer,scene,rig,enabled,inside,eye,economy)
  }
  let page='Home',index=0,transition=-1,accessory=false,mediaKey='',booting=false
  const pages={

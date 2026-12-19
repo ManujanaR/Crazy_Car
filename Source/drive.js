@@ -1,7 +1,7 @@
-import {finishes} from './finishes.js'
+import {studioPass} from './studio.js'
+import {finishes,paint} from './finishes.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {initial,step,tick,command,doors,shut,gear,speed,power,modes,lit} from './physics.mjs'
 import {circuit,canvasMap} from './track.js'
 import {cockpit} from './cockpit.js'
@@ -10,17 +10,33 @@ import {audio} from './sound.js'
 const $=id=>document.getElementById(id),V=(...v)=>new T.Vector3(...v)
 const pressed=(b,v)=>b.setAttribute('aria-pressed',String(!!v))
 const format=t=>t?Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0'):'—'
+async function graphics(){
+ let canvas=$('view')
+ const options={antialias:true,powerPreference:'high-performance'}
+ if(location.hash==='#webgpu'&&navigator.gpu){
+  try{
+   const {WebGPURenderer}=await import('three/webgpu')
+   const gpu=new WebGPURenderer({...options,canvas})
+   await gpu.init()
+   if(gpu.backend.isWebGPUBackend)return gpu
+   gpu.dispose()
+  }catch(error){console.warn('WebGPU unavailable',error)}
+  // A canvas can only have one context type.
+  const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next
+ }
+ return new T.WebGLRenderer({...options,canvas})
+}
 async function drive(){
- const canvas=$('view'),renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const renderer=await graphics(),canvas=renderer.domElement
+ const gpu=!!renderer.isWebGPURenderer
+ $('backend').textContent=(gpu?'Use WebGL 2':'Try WebGPU')+' · restarts session'
+ $('backend').disabled=!gpu&&!navigator.gpu
+ $('backend').onclick=()=>{
+  location.hash=gpu?'webgl':'webgpu';location.reload()
+ }
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.02,1600),rig=new T.Group()
- const env=new T.PMREMGenerator(renderer),room=new RoomEnvironment()
- for(const side of [-1,1]){
-  const panel=new T.Mesh(new T.BoxGeometry(.1,1.3,26),new T.MeshBasicMaterial({color:new T.Color(5,5.4,6)}))
-  panel.position.set(11*side,5,0);room.add(panel)
- }
- scene.environment=env.fromScene(room,.025).texture;room.dispose();env.dispose()
  const updateTrack=circuit(scene)
  const stream=new Blob([Uint8Array.from(atob($('asset').textContent),ch=>ch.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))
  const gltf=await new GLTFLoader().parseAsync(await new Response(stream).arrayBuffer(),'')
@@ -40,40 +56,54 @@ async function drive(){
   const m=o.material
   o.castShadow=!m.transparent;o.receiveShadow=true
   mats[m.name]=m
-  if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+  if(m.map)m.map.anisotropy=Math.min(8,gpu?renderer.getMaxAnisotropy():renderer.capabilities.getMaxAnisotropy())
   if(m.transparent)m.depthWrite=false
   if(m.name==='Glazing')m.opacity=.24
  })
  finishes(car)
- mats.Leather.color.set('#c50b24')
+ const changePaint=()=>paint(mats['Deep metallic blue'],$('paint').value)
+ $('paint').onchange=changePaint;changePaint()
+ mats.Leather.color.set($('leather').value||'#b40d21')
  const parts=gltf.animations.map(clip=>({id:clip.name,obj:car.getObjectByName(clip.name),sample:clip.tracks[0].createInterpolant()}))
  const s=initial(),sound=audio(),dash=cockpit(car,s,act),music=$('music')
  // Keep tire contact patches on the road while the sprung body pitches and rolls.
  for(const o of [...car.children])if(/^(Wheel|Brake)[FR][LR]$/.test(o.name))rig.attach(o)
- // Secondary cameras see track lighting, including the reverse light, without seeing the car.
- rig.traverse(o=>{if(o.isMesh||o.isSprite)o.layers.set(o.userData.parkingDisplay?2:1)})
+ // Layer 3 includes only safe vehicle surfaces for the mirror cameras.
+ rig.traverse(o=>{
+  if(!o.isMesh&&!o.isSprite)return
+  o.layers.set(o.userData.parkingDisplay?2:1)
+  if(o.userData.reflectInMirrors)o.layers.enable(3)
+ })
  camera.layers.enable(1);camera.layers.enable(2)
  const probe=new T.CubeCamera(.12,1000,new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}))
  const reflective=['Deep metallic blue','Glazing','Headlight lens','Tail glass'].map(k=>mats[k]).filter(Boolean)
  let weatherKey=''
  function exteriorReflections(){
-  if(!renderer.isWebGLRenderer||inside())return
-  const key=[s.night,s.rain,Math.abs(s.v)<.1].join()
+  if(!renderer.isWebGLRenderer)return
+  if(inside()){
+   // A parked studio reflection must not remain on the glass out on the circuit.
+   if(weatherKey){
+    for(const m of reflective){m.envMap=null;m.needsUpdate=true}
+    weatherKey=''
+   }
+   return
+  }
+  const key=[s.night,s.rain,shot==='Studio',Math.abs(s.v)<.1].join()
   const moved=probe.position.distanceToSquared(rig.position)
-  if(key===weatherKey&&moved<36**2)return
+  if(key===weatherKey&&moved<($('quality').value==='eco'?90:36)**2)return
   weatherKey=key;probe.position.set(s.x,1.16,s.z)
   const automatic=renderer.shadowMap.autoUpdate
   renderer.shadowMap.autoUpdate=false
   try{probe.update(renderer,scene)}finally{renderer.shadowMap.autoUpdate=automatic}
   for(const m of reflective){
    if(!m.envMap){m.envMap=probe.renderTarget.texture;m.needsUpdate=true}
-   m.envMapIntensity=s.night?1.25:.94
+   m.envMapIntensity=shot==='Studio'?1.05:s.night?1.25:.94
   }
  }
  const held=new Set(),pointers=new Map(),input={}
  let hold=false,paused=false,shot='Exterior',yaw=0,pitch=0,distance=9.4,drag,lastKey,pressTime=0,action,noticeTimer
  const views={
-  Exterior:null,Driver:[[.388,1.237,-.235],[.13,.589,1.18],59],
+  Exterior:null,Studio:null,Driver:[[.388,1.237,-.235],[.13,.589,1.18],59],
   Console:[[.263,1.156,-.12],[.014,.769,.209],43],
   Display:[[.17,1.193,-.13],[.081,.974,.562],37],
   Passenger:[[-.389,1.246,-.204],[-.187,.967,.65],76],
@@ -84,17 +114,21 @@ async function drive(){
  const inside=()=>['Driver','Console','Display','Passenger','Rear'].includes(shot)
  const add=(parent,tag,text)=>{const b=document.createElement(tag);b.textContent=text;parent.appendChild(b);return b}
  for(const name of Object.keys(views)){const opt=add($('camera'),'option',name);opt.value=name}
+ const orbiting=()=>shot==='Exterior'||shot==='Studio'
  function view(id){
+  if(id==='Studio'&&s.gear!=='P'){
+   $('camera').value=shot;return notify('Select Park for the studio')
+  }
   if(id==='Engine'||id==='Trunk'){
    const k=id==='Engine'?'Hood':'Trunk'
    if(s.gear!=='P')return notify('Select Park to inspect the car')
    if(!s.panels[k])act(k)
   }
-  $('camera').value=shot=id;yaw=0;pitch=0;distance=9.4
+  $('camera').value=shot=id;yaw=0;pitch=0;distance=id==='Studio'?8.1:9.4
   camera.fov=views[id]?.[2]||30;resize()
  }
  function position(){
-  if(shot==='Exterior'){
+  if(orbiting()){
    const a=.81+yaw+(s.seated?0:1.27*(s.opening.FrontLeft||0)),b=.155+pitch
    camera.position.set(distance*Math.sin(a)*Math.cos(b),.72+distance*Math.sin(b),distance*Math.cos(a)*Math.cos(b))
    rig.localToWorld(camera.position)
@@ -112,13 +146,15 @@ async function drive(){
   }
   camera.updateMatrixWorld()
  }
- let scale=1
+ let scale=1,photo
+ function releasePhoto(){photo?.dispose();photo=null}
  function resize(){
+  releasePhoto()
   camera.aspect=innerWidth/innerHeight
   camera.zoom=Math.min(1,camera.aspect/(inside()?1.21:1.58))
   camera.updateProjectionMatrix()
-  const max=$('quality').value==='max'
-  renderer.setPixelRatio(Math.min(max?Math.max(1.5,devicePixelRatio):devicePixelRatio,2,Math.sqrt((max?8400000:4200000)/(innerWidth*innerHeight)))*scale)
+  const max=$('quality').value==='max',eco=$('quality').value==='eco'
+  renderer.setPixelRatio(Math.min(max?Math.max(1.5,devicePixelRatio):devicePixelRatio,2,Math.sqrt((max?8400000:eco?1500000:4200000)/(innerWidth*innerHeight)))*scale)
   renderer.setSize(innerWidth,innerHeight)
  }
  addEventListener('resize',resize)
@@ -163,7 +199,7 @@ async function drive(){
    if(k==='Lights')notify('Headlights  ·  '+dash.lights[s.lights])
    if(k==='Wiper')notify('Wipers  ·  '+dash.wipers[s.wiper])
    if(k.startsWith('Save'))notify('Saved M'+k.at(-1))
-   if(['D','M','R'].includes(k)&&['Engine','Trunk','Console','Display'].includes(shot))view('Driver')
+   if(['D','M','R','N'].includes(k)&&['Engine','Trunk','Console','Display','Studio'].includes(shot))view('Driver')
   }
   lastKey=k;pressTime=s.time+.17
   ui()
@@ -285,7 +321,7 @@ async function drive(){
    return
   }
   yaw=drag.yaw-x*.005
-  pitch=T.MathUtils.clamp(drag.pitch-y*.005,shot==='Exterior'?-.209:-1.29,1.32)
+  pitch=T.MathUtils.clamp(drag.pitch-y*.005,shot==='Studio'?-.14:orbiting()?-.209:-1.29,shot==='Studio'?.71:1.32)
  }
  canvas.onpointerup=e=>{
   pointers.delete(e.pointerId)
@@ -304,11 +340,11 @@ async function drive(){
   else if(doors.includes(k)||buttons[k]||['Touch','Setup','Hold','Play','Louder','Quieter','Max','RearHeat','FanDown','FanUp'].includes(k))act(k,uv)
  }
  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null}
- canvas.onwheel=e=>{if(inside()&&pick(e,true)[0]==='Select')act(e.deltaY>0?'Next':'Prev');if(shot==='Exterior')distance=T.MathUtils.clamp(distance+e.deltaY*.006,3.25,15)}
+ canvas.onwheel=e=>{if(inside()&&pick(e,true)[0]==='Select')act(e.deltaY>0?'Next':'Prev');if(orbiting())distance=T.MathUtils.clamp(distance+e.deltaY*.006,3.25,shot==='Studio'?9.4:15)}
  canvas.ondblclick=()=>view(shot)
  let musicUrl,playing=false
  function pause(on){
-  paused=on;clearInput()
+  paused=on;clearInput();releasePhoto()
   if(on){
    playing=!music.paused;music.pause()
    for(const k of ['night','rain','motion'])pressed($(k),s[k])
@@ -327,8 +363,8 @@ async function drive(){
  }
  for(const k of ['night','rain','motion'])$(k).onclick=()=>{command(s,k);pressed($(k),s[k])}
  $('quality').onchange=()=>{
-  scale=1;resize()
-  const resolution=$('quality').value==='max'?4096:2048
+  scale=1;resize();period=frames=0
+  const resolution=$('quality').value==='max'?4096:$('quality').value==='eco'?1024:2048
   scene.traverse(o=>{
    if(!o.isDirectionalLight||!o.castShadow||o.shadow.mapSize.x===resolution)return
    o.shadow.mapSize.setScalar(resolution);o.shadow.map?.dispose();o.shadow.map=null
@@ -347,7 +383,7 @@ async function drive(){
  const wet=$('weather').getContext('2d')
  function weather(sweep){
   wet.clearRect(0,0,1100,620)
-  if(!s.rain)return
+  if(!s.rain||shot==='Studio')return
   wet.strokeStyle='#dcecff70';wet.beginPath()
   for(let i=0;i<560;i++){
    const x=i*733%1100,y=(i*673+s.time*(inside()?18:770))%620
@@ -357,6 +393,13 @@ async function drive(){
   wet.stroke()
  }
  let last,elapsed=0,refresh=0,frames=0,period=0
+ function renderFrame(now){
+  try{frame(now)}catch(error){
+   if(!gpu)throw error
+   console.error(error)
+   location.hash='webgl';location.reload()
+  }
+ }
  function frame(now){
   const dt=Math.min(.1,(now-(last??now))/1000);last=now
   if(!paused){
@@ -366,28 +409,36 @@ async function drive(){
    car.rotation.set(s.motion?s.pitch:0,0,s.motion?s.roll:0)
    for(const p of parts)p.obj.quaternion.fromArray(p.sample.evaluate(s.opening[p.id]||0))
    const sweep=dash.animate(s.time<pressTime?lastKey:'')
-   updateTrack(s);position()
-   renderer.toneMappingExposure=s.night?(inside()?1.02:.92):1
+   if(shot==='Studio'&&s.gear!=='P')view('Driver')
+   updateTrack(s,shot==='Studio');position()
+   renderer.toneMappingExposure=shot==='Studio'?.91:s.night?(inside()?1.02:.92):1
    sound.update(s,inside(),input)
    refresh-=dt
    if(refresh<=0){
     refresh=1/24;ui();dash.displays();weather(sweep)
    }
    exteriorReflections()
-   dash.reflect(renderer,scene,rig,$('mirrors').checked,inside(),camera.position)
-   renderer.render(scene,camera)
+   dash.reflect(renderer,scene,rig,$('mirrors').checked,inside(),camera.position,$('quality').value==='eco'||scale<.8)
+   if(shot==='Studio'&&renderer.isWebGLRenderer&&$('quality').value==='max'){
+    photo??=studioPass(renderer,scene,camera)
+    photo.draw(s,!s.ready&&!s.boot&&!s.signal&&!s.wiper&&s.time-s.welcome>4)
+   }else renderer.render(scene,camera)
    frames++;period+=dt
    if(period>=2){
     const fps=frames/period,old=scale
+    $('stats').textContent=(gpu?'WebGPU':'WebGL 2')+' · '+Math.round(fps)+' FPS · '+canvas.width+' × '+canvas.height
     scale=$('quality').value==='auto'?T.MathUtils.clamp(scale+(fps<48?-.1:fps>57?.05:0),.65,1):1
     if(old!==scale)resize()
     period=frames=0
    }
   }
-  requestAnimationFrame(frame)
+  requestAnimationFrame(renderFrame)
  }
- s.night=true
+ if(!gpu&&location.hash==='#webgpu')notify('WebGPU unavailable · using WebGL 2')
  view('Exterior');$('status').hidden=true
- requestAnimationFrame(frame)
+ requestAnimationFrame(renderFrame)
 }
-drive().catch(e=>{console.error(e);$('status').textContent='Unable to load the M5. Use a current WebGL 2 browser. '+e.message})
+drive().catch(e=>{
+ console.error(e)
+ if(location.hash==='#webgpu'){location.hash='webgl';location.reload();return}
+ $('status').textContent='Unable to load the M5. Use a current WebGL 2 browser. '+e.message})

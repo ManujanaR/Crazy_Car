@@ -1,3 +1,4 @@
+import {bakeCar} from "./bake.mjs"
 import * as T from 'three'
 import fs from 'node:fs'
 const file=fs.readFileSync('G90-original.glb'), b=file.readUInt32LE(12)+20
@@ -332,6 +333,7 @@ for(const s of [-1,1])for(const path of [
   guide('Trunk','Reverse',[[.33,.902,-2.426],[.41,.902,-2.419],[.48,.902,-2.41]],.004,side)
  }
 }
+if(drive)bakeCar(groups,pivots)
 for(let [name,bins] of Object.entries(groups)){
  const pivot=pivots[name],translation=pivot.slice(0,3);translation[1]-=.035;translation[2]+=.395
  const node=out.nodes.push({name,translation,mesh:out.meshes.length})-1
@@ -339,7 +341,11 @@ for(let [name,bins] of Object.entries(groups)){
  const primitives=[]
  for(const [key,data] of Object.entries(bins)){
   const attributes={POSITION:attr(data.pos,3),NORMAL:attr(data.norm,3)}
-  if(data.color?.length)attributes.COLOR_0=attr(data.color,3)
+  if(data.color?.length){
+   const colors=Buffer.alloc(data.color.length/3*4,255)
+   for(let i=0;i<data.color.length;i++)colors[i+Math.floor(i/3)]=Math.round(255*Math.min(1,Math.max(0,data.color[i])))
+   attributes.COLOR_0=out.accessors.push({bufferView:buffer(colors),componentType:5121,normalized:true,count:colors.length/4,type:'VEC4'})-1
+  }
   if(data.uv.length){if(data.uv.length*3!==data.pos.length*2)throw Error(key);attributes.TEXCOORD_0=attr(data.uv,2)}
   primitives.push({attributes,indices:attr(data.idx,1,true),material:material(Number.isNaN(+key)?key:+key)})
  }
