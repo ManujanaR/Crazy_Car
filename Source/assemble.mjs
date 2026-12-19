@@ -74,7 +74,7 @@ function material(k){
   if(orig.alphaMode==='MASK'){desc.alphaMode='MASK';desc.alphaCutoff=.38}
  }
  if(k===8){
-  set('Deep metallic blue',[.004,.043,.212],.196,.62)
+  set('Deep metallic blue',drive?[.006,.048,.328]:[.004,.043,.212],.196,.62)
   desc.extensions={KHR_materials_clearcoat:{clearcoatFactor:1,clearcoatRoughnessFactor:.066}}
  }
  if(k===26||k===27){
@@ -88,7 +88,7 @@ function material(k){
  if(k===2||k===5||k===12||k===29||k===40)set('Carbon '+k,[.145,.155,.182],.25,.46)
  if(k===25||k===54||k===11)set('Trim '+k,[.006,.008,.012],.235,.45)
  if(k===43||k===46||k===47||k===50){
-  set('Graphite wheels '+k,[.074,.079,.087],.47,.61)
+  set('Graphite wheels '+k,drive?[.037,.041,.053]:[.074,.079,.087],.47,.61)
   props.metallicRoughnessTexture=texture(19)
   desc.normalTexture={...texture(15),scale:.65}
  }
@@ -99,7 +99,7 @@ function material(k){
  }
  if(k==='Tail glass'){set(k,[.24,.005,.004],.16,.22);props.baseColorFactor[3]=.52;desc.alphaMode='BLEND'}
  if(k==='Headlight lens'){set(k,[.13,.17,.22],.075,.12);props.baseColorFactor[3]=.16;desc.alphaMode='BLEND';desc.doubleSided=false}
- if(k==='Rim'){set(k,[.085,.096,.116],.19,.83)}
+ if(k==='Rim'){set(k,drive?[.0097,.011,.015]:[.085,.096,.116],.19,.83)}
  if(k==='Tire')set(k,[.015,.016,.019],.74,.02)
  if(drive&&String(k).startsWith('Mirror'))set(k,[.25,.31,.36],.06,1)
  if(drive&&(k==='M1'||k==='M2'))set(k,[.6,.006,.011],.24,.17)
@@ -262,14 +262,80 @@ for(const s of [-1,1])for(const path of [
    stitches.idx.push(n,n+1,n+2,n+1,n+2,n+3)
   }
  }
+ // Trace the horn pad below the badge with a second, smaller stitch path.
+ const hub=new T.CatmullRomCurve3([[0,.999],[.045,.986],[.059,.949],[.049,.894],[0,.88],[-.049,.894],[-.059,.949],[-.045,.986]].map(([x,y])=>new T.Vector3(x,y-.951,0)),true)
+ for(let i=0;i<88;i++){
+  const p=hub.getPointAt(i/88),t=hub.getTangentAt(i/88)
+  const hit=new T.Raycaster(p.setZ(-.14),new T.Vector3(0,0,1)).intersectObject(wheel)[0]
+  if(!hit||Math.abs(hit.face.normal.z)<.3)continue
+  const n=stitches.pos.length/3,normal=hit.face.normal
+  for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+   const dx=u*.00135*t.x-v*.00038*t.y,dy=u*.00135*t.y+v*.00038*t.x
+   stitches.pos.push(p.x+dx,p.y+dy,hit.point.z-.00046-(normal.x*dx+normal.y*dy)/normal.z)
+   stitches.norm.push(...normal);stitches.color.push(.29,.265,.25)
+  }
+  stitches.idx.push(n,n+1,n+2,n+1,n+2,n+3)
+ }
  // Project the double seam onto both front seat cushions, following the side bolsters.
  for(const seat of ['Driver','Passenger']){
   const upholstery=groups[seat][22],geo=new T.BufferGeometry()
+  // Cut the shoulder inserts on the original triangles so both hides meet without a gap.
+  const shell=groups[seat][20],center=seat==='Driver'?.395:-.395
+  const edge=y=>.157+.026*Math.cos((y-.90)*10)-.05*T.MathUtils.smoothstep(y,1.012,1.118)
+  const verts=[]
+  for(let i=0;i<shell.pos.length;i+=3){
+   const x=Math.abs(shell.pos[i]-center),y=shell.pos[i+1]-.035,z=shell.pos[i+2]+.395
+   const d=Math.min(x-edge(y),y-.627,1.274-y,z+.278+(y-.83)*.41)
+   verts.push({d,index:i/3})
+  }
+  const black=[],red=new Map()
+  for(let i=0;i<shell.idx.length;i+=3){
+   const tri=shell.idx.slice(i,i+3).map(j=>verts[j])
+   if(tri.every(v=>v.d<=0)){black.push(...shell.idx.slice(i,i+3));continue}
+   const sides=[[],[]]
+   for(let j=0;j<3;j++){
+    const a=tri[j],b=tri[(j+1)%3],side=Number(a.d>0)
+    sides[side].push(a.index)
+    if(side===Number(b.d>0))continue
+    const t=a.d/(a.d-b.d),cut=shell.pos.length/3
+    for(const field of ['pos','norm','uv']){
+     const data=shell[field],size=field==='uv'?2:3
+     for(let k=0;k<size;k++)data.push(T.MathUtils.lerp(data[size*a.index+k],data[size*b.index+k],t))
+    }
+    new T.Vector3().fromArray(shell.norm,3*cut).normalize().toArray(shell.norm,3*cut)
+    sides[0].push(cut);sides[1].push(cut)
+   }
+   const insert=sides[1].map(j=>{
+    if(!red.has(j)){
+     red.set(j,upholstery.pos.length/3)
+     for(const field of ['pos','norm'])upholstery[field].push(...shell[field].slice(j*3,j*3+3))
+     if(upholstery.uv.length)upholstery.uv.push(0,0)
+    }
+    return red.get(j)
+   })
+   for(const [face,dst] of [[sides[0],black],[insert,upholstery.idx]]){
+    for(let j=2;j<face.length;j++)dst.push(face[0],face[j-1],face[j])
+   }
+  }
+  shell.idx=black
   geo.setAttribute('position',new T.Float32BufferAttribute(upholstery.pos,3));geo.setIndex(upholstery.idx)
   const cushion=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide}))
   const seams=groups[seat].Thread={pos:[],norm:[],uv:[],color:[],idx:[]}
+  for(const side of [-1,1])for(let i=0;i<65;i++){
+   const y=.754+i*.005
+   const x=center+side*(edge(y)+.005)
+   const hit=new T.Raycaster(new T.Vector3(x,y+.035,0),new T.Vector3(0,0,-1)).intersectObject(cushion)[0]
+   if(!hit||Math.abs(hit.face.normal.z)<.36)continue
+   const n=seams.pos.length/3,normal=hit.face.normal
+   for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const dx=u*.00055,dy=v*.00172
+    seams.pos.push(x+dx,y+.035+dy,hit.point.z+.00055-(normal.x*dx+normal.y*dy)/normal.z)
+    seams.norm.push(...normal);seams.color.push(.07,.015,.018)
+   }
+   seams.idx.push(n,n+1,n+2,n+1,n+2,n+3)
+  }
   for(const side of [-1,1])for(const offset of [.126,.131])for(let i=0;i<68;i++){
-   const z=i*.0055-.049,x=(seat==='Driver'?.395:-.395)+side*(offset+.015*z)
+   const z=i*.0055-.049,x=center+side*(offset+.015*z)
    const hit=new T.Raycaster(new T.Vector3(x,1,z-.395),new T.Vector3(0,-1,0)).intersectObject(cushion)[0]
    if(!hit)continue
    const n=seams.pos.length/3,normal=hit.face.normal

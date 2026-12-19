@@ -16,7 +16,7 @@ export function initial(){
  return {x:-14,z:0,yaw:.24,v:0,spin:0,yawRate:0,steer:0,angle:0,gas:0,brake:0,slip:0,pitch:0,roll:0,
   seated:false,belt:false,park:true,gear:'P',ratio:1,shift:0,boot:0,ready:false,ice:false,rpm:0,charge:86,fuel:78,
   mode:0,hybrid:0,response:0,steering:0,presets:[[1,0,1,1],[2,2,2,1]],welcome:-10,high:false,lights:1,signal:0,wiper:0,rain:false,night:false,motion:true,
-  temp:21,passengerTemp:21,fan:2,defrost:false,fanBefore:2,rearHeat:false,ambient:0,brightness:3,panels:{},opening:{},windows:[false,false,false,false],glass:[0,0,0,0],
+  temp:21,passengerTemp:21,rearTemp:[21,21],mirrorSide:0,mirrors:[[0,0],[0,0]],fan:2,defrost:false,fanBefore:2,rearHeat:false,ambient:0,brightness:3,panels:{},opening:{},windows:[false,false,false,false],glass:[0,0,0,0],
   time:0,index:0,lap:0,gate:0,last:0,best:0,impact:0}
 }
 export const shut=s=>doors.every(k=>!s.panels[k]&&!s.opening[k])
@@ -78,6 +78,15 @@ export function command(s,k,braking=false){
   if(i>=0&&i<4)s.windows[i]=!s.windows[i]
  }else if(k==='Warm'||k==='Cool')s.temp=clamp(s.temp+(k==='Warm'?1:-1),16,30)
  else if(k==='PassengerWarm'||k==='PassengerCool')s.passengerTemp=clamp(s.passengerTemp+(k==='PassengerWarm'?1:-1),16,30)
+ else if(/^Back(Left|Right)(Warm|Cool)$/.test(k)){
+  const i=k.includes('Left')?0:1
+  s.rearTemp[i]=clamp(s.rearTemp[i]+(k.endsWith('Warm')?1:-1),16,30)
+ }
+ else if(k==='MirrorSide')s.mirrorSide=1-s.mirrorSide
+ else if(/^Mirror(Up|Down|Left|Right)$/.test(k)){
+  const angles=s.mirrors[s.mirrorSide],axis=Number(k==='MirrorUp'||k==='MirrorDown')
+  angles[axis]=clamp(angles[axis]+(k==='MirrorUp'||k==='MirrorRight'?.035:-.035),-.28,.28)
+ }
  else if(k==='Max'){
   if(s.defrost)s.fan=s.fanBefore
   else{s.fanBefore=s.fan;s.fan=5}

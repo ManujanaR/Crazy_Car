@@ -55,8 +55,9 @@ if(drive){
  finishes(car)
  const body=surfaces['Deep metallic blue']
  const finish=body.material
- assert.equal(finish.color.getHex(),0x676564)
- paint(finish,'blue');assert.equal(finish.color.getHex(),0x103e8a)
+ assert.equal(finish.color.getHex(),0x123e9b)
+ paint(finish,'gray');assert.equal(finish.color.getHex(),0x676564)
+ paint(finish,'blue');assert.equal(finish.color.getHex(),0x123e9b)
  paint(finish,'gray')
  const shade=surfaces.Leather.geometry.attributes.color
  assert.ok(shade.normalized&&shade.count===surfaces.Leather.geometry.attributes.position.count)
@@ -108,13 +109,37 @@ if(drive){
  assert.equal(s.temp,22)
  dash.menu('Touch',{x:.95,y:.1})
  assert.equal(s.passengerTemp,22)
+ dash.menu('Touch',{x:.36,y:.1})
+ dash.menu('Touch',{x:.125,y:.52})
+ dash.menu('Touch',{x:.875,y:.52})
+ assert.deepEqual(s.rearTemp,[20,22])
+ dash.menu('Home')
+ for(const k of ['BackLeftCool','BackRightWarm','MirrorSide','MirrorLeft','MirrorRight','MirrorUp','MirrorDown']){
+  assert.ok(dash.targets.some(o=>o.userData.action===k),k)
+ }
+ assert.equal(dash.targets.filter(o=>o.userData.action==='Play').length,2)
  dash.menu('Touch',{x:.04,y:.74})
  dash.menu('Touch',{x:.61,y:.67})
  dash.menu('Touch',{x:.78,y:.79})
  assert.ok(s.windows[0])
  command(s,'Max');assert.equal(s.fan,5)
  command(s,'Max');assert.equal(s.fan,2)
- for(const door of ['Driver','Passenger'])assert.ok(car.getObjectByName(door).children.some(o=>o.material.name==='Thread'))
+ for(const seat of ['Driver','Passenger']){
+  const meshes=car.getObjectByName(seat).children
+  assert.ok(meshes.some(o=>o.material.name==='Thread'))
+  for(const o of meshes){
+   const {normal}=o.geometry.attributes
+   const n=new T.Vector3()
+   for(let i=0;i<normal.count;i++)assert.ok(Math.abs(n.fromBufferAttribute(normal,i).length()-1)<.001)
+  }
+ }
+ car.traverse(o=>{
+  if(o.material?.name==='Leather'){
+   const a=o.geometry.attributes
+   assert.equal(a.color.count,a.position.count)
+   assert.equal(a.uv1.count,a.position.count)
+  }
+ })
  s.ready=true;s.night=true;s.rain=true;s.high=true;s.signal=1;s.brake=1;s.gear='R'
  dash.displays();dash.animate('')
  for(const part of ['Tail','Stop','Grille','Projector','Reverse','TurnFront','TurnRear']){

@@ -86,6 +86,10 @@ export function optics(car,s){
     cam.position.copy(o.localToWorld(center.clone()))
     const ray=cam.position.clone().sub(eye).normalize().reflect(normal.clone().transformDirection(o.matrixWorld))
     cam.lookAt(cam.position.clone().add(ray))
+    if(m.original.name!=='MirrorCenter'){
+     const [yaw,pitch]=s.mirrors[m.original.name==='MirrorLeft'?0:1]
+     cam.rotateY(yaw);cam.rotateX(pitch)
+    }
     renderer.setRenderTarget(m.rt);renderer.render(scene,cam)
    }
    if(s.gear==='R'){

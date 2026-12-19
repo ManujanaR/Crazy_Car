@@ -103,15 +103,20 @@ async function drive(){
  const held=new Set(),pointers=new Map(),input={}
  let hold=false,paused=false,shot='Exterior',yaw=0,pitch=0,distance=9.4,drag,lastKey,pressTime=0,action,noticeTimer
  const views={
-  Exterior:null,Studio:null,Driver:[[.388,1.237,-.235],[.13,.589,1.18],59],
-  Console:[[.263,1.156,-.12],[.014,.769,.209],43],
+  Exterior:null,Studio:null,Driver:[[.388,1.237,-.235],[.13,.589,1.18],54],
+  Wheel:[[.398,1.14,-.046],[.395,.954,.368],48],
+  Cockpit:[[0,1.215,-.62],[0,.887,.54],45],
+  Seats:[[.57,1.182,.29],[-.22,.895,-.24],71],
+  Door:[[.23,1.092,-.22],[.735,.897,.22],46],
+  Console:[[.263,1.156,-.12],[.014,.769,.209],36],
   Display:[[.17,1.193,-.13],[.081,.974,.562],37],
   Passenger:[[-.389,1.246,-.204],[-.187,.967,.65],76],
-  Rear:[[0,1.195,-1.004],[0,.98,.41],79],
+  Rear:[[0,1.195,-1.004],[0,.83,.41],68],
   Chase:[[0,2.08,-7.6],[0,.68,2.8],48],Hood:[[.21,1.235,.97],[.21,1.02,7],64],
   Engine:[[1.12,2.96,3.6],[0,1.06,1.56],43],Trunk:[[-.69,1.72,-4.96],[0,.99,-2.29],43]
  }
- const inside=()=>['Driver','Console','Display','Passenger','Rear'].includes(shot)
+ const detail=['Wheel','Cockpit','Seats','Door','Console','Display']
+ const inside=()=>['Driver','Passenger','Rear',...detail].includes(shot)
  const add=(parent,tag,text)=>{const b=document.createElement(tag);b.textContent=text;parent.appendChild(b);return b}
  for(const name of Object.keys(views)){const opt=add($('camera'),'option',name);opt.value=name}
  const orbiting=()=>shot==='Exterior'||shot==='Studio'
@@ -172,11 +177,11 @@ async function drive(){
   if(!k)return
   sound.unlock();readInput()
   if(['Setup','Touch','Prev','Next','Select','Home'].includes(k)){
-   lastKey=k;pressTime=s.time+.16;sound.beep();dash.menu(k,uv);return
+   lastKey=k;pressTime=s.time+.16;dash.menu(k,uv);return
   }
   if(k==='Enter'){
    if(s.opening.FrontLeft<.72||!s.panels.FrontLeft)return notify('Open the driver’s door first')
-   s.seated=true;s.welcome=s.time;view('Driver');$('panel').hidden=true;pressedPanel()
+   s.seated=true;s.welcome=s.time;dash.menu('Home');view('Driver');$('panel').hidden=true;pressedPanel()
   }else if(k==='Exit'){
    if(s.gear!=='P'||s.ready||s.boot)return notify('Park and switch off first')
    s.belt=false;s.seated=false;s.panels.FrontLeft=true;view('Exterior')
@@ -188,18 +193,15 @@ async function drive(){
   }else if(k==='Quieter'||k==='Louder')music.volume=T.MathUtils.clamp(music.volume+(k==='Louder'?.1:-.1),0,1)
   else{
    const error=command(s,k,input.brake)
-   if(error){sound.beep(280,.21);return notify(error)}
-   if(k==='Start'&&s.boot){
-    sound.beep(554,.9,.13);sound.beep(831,1.2,.11,.21);sound.beep(1108,1.3,.085,.45)
-   }else if(doors.includes(k))sound.beep(172,.22,.33,s.panels[k]?0:.72,37)
-   else sound.beep(950,.056,.083,0,380)
+   if(error)return notify(error)
    if(k==='Mode'||k==='Hybrid'||k==='M1'||k==='M2')notify(modes[s.mode]+'  ·  '+power[s.hybrid])
    if(k==='Max'||k==='RearHeat'||k.startsWith('Fan'))notify(k==='RearHeat'?'Rear defrost  ·  '+(s.rearHeat?'On':'Off'):'Fan  ·  '+s.fan)
+   if(k==='MirrorSide')notify(s.mirrorSide?'Right mirror':'Left mirror')
    if(k==='High')notify(s.high?'High beam':'Low beam')
    if(k==='Lights')notify('Headlights  ·  '+dash.lights[s.lights])
    if(k==='Wiper')notify('Wipers  ·  '+dash.wipers[s.wiper])
    if(k.startsWith('Save'))notify('Saved M'+k.at(-1))
-   if(['D','M','R','N'].includes(k)&&['Engine','Trunk','Console','Display','Studio'].includes(shot))view('Driver')
+   if(['D','M','R','N'].includes(k)&&['Engine','Trunk','Studio',...detail].includes(shot))view('Driver')
   }
   lastKey=k;pressTime=s.time+.17
   ui()
@@ -273,7 +275,7 @@ async function drive(){
   sound.unlock()
   if(continuous[k])held.add(continuous[k])
   else if(k==='KeyC'){
-   const list=['Driver','Chase','Hood','Exterior','Passenger','Rear','Console','Display']
+   const list=['Driver','Chase','Hood','Exterior','Passenger','Rear',...detail]
    view(list[(list.indexOf(shot)+1)%list.length])
   }else act(keys[k])
  })
@@ -316,6 +318,10 @@ async function drive(){
   drag.moved ||= Math.hypot(x,y)>5
   if(!drag.moved)return
   if(drag.key==='P')return
+  if(drag.key==='Play'){
+   if(Math.abs(y)>12){act(y<0?'Louder':'Quieter');drag.y=e.clientY}
+   return
+  }
   if(drag.key==='Select'){
    if(Math.abs(x)>18){act(x>0?'Next':'Prev');drag.x=e.clientX}
    return
@@ -337,10 +343,16 @@ async function drive(){
   if(k==='Driver'){if(s.seated)view('Driver');else act('Enter')}
   else if(k==='Passenger')view(k)
   else if(k==='Bench')view('Rear')
-  else if(doors.includes(k)||buttons[k]||['Touch','Setup','Hold','Play','Louder','Quieter','Max','RearHeat','FanDown','FanUp'].includes(k))act(k,uv)
+  else if(doors.includes(k)||buttons[k]||k?.startsWith('Mirror')||k?.startsWith('Back')||['Touch','Setup','Hold','Play','Louder','Quieter','Max','RearHeat','FanDown','FanUp'].includes(k))act(k,uv)
  }
  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null}
- canvas.onwheel=e=>{if(inside()&&pick(e,true)[0]==='Select')act(e.deltaY>0?'Next':'Prev');if(orbiting())distance=T.MathUtils.clamp(distance+e.deltaY*.006,3.25,shot==='Studio'?9.4:15)}
+ canvas.onwheel=e=>{
+  if(orbiting())distance=T.MathUtils.clamp(distance+e.deltaY*.006,3.25,shot==='Studio'?9.4:15)
+  if(!inside())return
+  const [k]=pick(e,true)
+  if(k==='Select')act(e.deltaY>0?'Next':'Prev')
+  if(k==='Play')act(e.deltaY>0?'Quieter':'Louder')
+ }
  canvas.ondblclick=()=>view(shot)
  let musicUrl,playing=false
  function pause(on){
@@ -371,7 +383,8 @@ async function drive(){
   })
  }
  $('leather').onchange=()=>mats.Leather.color.set($('leather').value)
- for(const [k,title] of Object.entries({motor:'Powertrain',air:'Road & weather',fx:'Controls'})){
+ if(!sound.available)add($('levels'),'p','No recordings included. Vehicle audio is silent.')
+ else for(const [k,title] of Object.entries({motor:'Powertrain',air:'Road'})){
   const label=add($('levels'),'label',title),slider=add(label,'input','')
   slider.type='range';slider.value=sound.volume[k]*100;slider.oninput=()=>sound.volume[k]=slider.value/100
  }
@@ -412,7 +425,7 @@ async function drive(){
    if(shot==='Studio'&&s.gear!=='P')view('Driver')
    updateTrack(s,shot==='Studio');position()
    renderer.toneMappingExposure=shot==='Studio'?.91:s.night?(inside()?1.02:.92):1
-   sound.update(s,inside(),input)
+   sound.update(s,inside())
    refresh-=dt
    if(refresh<=0){
     refresh=1/24;ui();dash.displays();weather(sweep)
@@ -427,7 +440,10 @@ async function drive(){
    if(period>=2){
     const fps=frames/period,old=scale
     $('stats').textContent=(gpu?'WebGPU':'WebGL 2')+' · '+Math.round(fps)+' FPS · '+canvas.width+' × '+canvas.height
-    scale=$('quality').value==='auto'?T.MathUtils.clamp(scale+(fps<48?-.1:fps>57?.05:0),.65,1):1
+    // Spend more of the frame budget on fine labels when inspecting a parked cabin.
+    const inspect=s.gear==='P'&&inside()
+    const delta=fps<(inspect?26:48)?-.1:fps>(inspect?34:57)?.05:0
+    scale=$('quality').value==='auto'?T.MathUtils.clamp(scale+delta,.65,1):1
     if(old!==scale)resize()
     period=frames=0
    }

@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict'
+import {levels} from './sound.js'
 import {initial,command,step,course,tick,doors,shut,lit} from './physics.mjs'
 
 const s=initial()
 const run=(n,input={})=>{for(let i=0;i<n;i++)step(s,input)}
 const ok=(k,brake=false)=>assert.equal(command(s,k,brake),undefined,k)
 const blocked=(k,brake=false)=>assert.ok(command(s,k,brake),k)
+assert.ok(Object.values(levels(s,true)).every(([gain])=>gain===0))
 blocked('Start',true)
 s.seated=true
 blocked('Start',true)
 ok('Belt')
+ok('BackLeftCool');ok('BackRightWarm')
+assert.deepEqual(s.rearTemp,[20,22])
+assert.equal(s.temp,21);assert.equal(s.passengerTemp,21)
+ok('MirrorLeft');ok('MirrorSide')
+for(let i=0;i<12;i++)ok('MirrorUp')
+assert.deepEqual(s.mirrors,[[-.035,0],[0,.28]])
 blocked('Start')
 for(const panel of doors){
  ok(panel);run(110);assert.equal(s.opening[panel],1)
@@ -23,6 +31,8 @@ ok('WindowFrontLeft');ok('WindowRearRight')
 run(200,{gas:true})
 assert.deepEqual(s.glass,[1,0,0,1])
 assert.ok(s.ice&&s.v>8&&s.spin>0)
+assert.ok(levels(s,true).high[0]>0)
+assert.ok(levels(s,true).road[0]>0)
 blocked('R',true);blocked('P');blocked('FrontLeft');blocked('Start',true)
 ok('Up');assert.equal(s.gear,'M');ok('Down');ok('D')
 run(230,{brake:true});assert.equal(s.v,0)
@@ -46,6 +56,9 @@ assert.ok(Math.abs(t100-3.5)<.15&&Math.abs(t200-10.9)<.25)
 console.log('Standing start (s)',t100.toFixed(2),t200.toFixed(2))
 straight()
 s.hybrid=1;run(300,{gas:true});assert.ok(!s.ice&&s.charge<86)
+const electric=levels(s,true)
+assert.ok(electric.road[0]>0)
+for(const k of ['idle','low','mid','high','coast'])assert.equal(electric[k][0],0)
 const pre=s.charge;run(70,{brake:true});assert.ok(s.charge>pre)
 straight()
 s.x=8;s.yaw=Math.PI/2;s.v=18;run(24)

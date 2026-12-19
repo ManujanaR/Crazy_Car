@@ -36,7 +36,7 @@ dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;backgro
 <button id="resume">Resume</button><h2>Session paused</h2>
 <h3>Test circuit</h3>
 <div class="row"><button id="reset">Reset to pits</button><button id="night">Night</button><button id="rain">Rain</button><button id="motion">Body motion</button></div>
-<label>Paint <select id="paint"><option value="gray">Matte graphite</option><option value="blue">Metallic blue</option></select></label>
+<label>Paint <select id="paint"><option value="gray">Matte graphite</option><option value="blue" selected>Metallic blue</option></select></label>
 <label>Leather <select id="leather"><option value="#b40d21">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
 <label>Immersive driving (I) <input id="immersive" type="checkbox" checked></label>
 <label>Render quality <select id="quality"><option value="native">Native</option><option value="max">Maximum · 1.5×</option><option value="eco">Performance</option><option value="auto" selected>Adaptive</option></select></label>
@@ -48,10 +48,11 @@ dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;backgro
 <label>Local music <input id="file" type="file" accept="audio/*"></label>
 <audio controls id="music"></audio>
 <h3>Keyboard</h3>
-<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Q / E &nbsp; Paddles · 1 / 2 &nbsp; M profiles · Z / X &nbsp; Indicators · H &nbsp; Horn · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
-<p class="muted">Offline simulation with synthesized audio and approximate dynamics. Drag to look around. Double-click to center the view. Choose Console for switch access. Hold the brake when starting, shifting or releasing the parking brake.</p>
+<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Q / E &nbsp; Paddles · 1 / 2 &nbsp; M profiles · Z / X &nbsp; Indicators · H &nbsp; Horn pad (silent) · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
+<p class="muted">Offline simulation with approximate dynamics. Drag to look around. Double-click to center the view. Choose Wheel, Door or Console for close-up controls. Scroll on a roller to adjust music. Hold the brake when starting, shifting or releasing the parking brake.</p>
 <p class="muted"><a href="https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141" target="_blank" rel="noopener">Model by MattDoesBlender</a> · Adapted under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
 </dialog>
 <div class="plate" role="status" id="status">Loading the M5…</div>
+<script type="application/json" id="recordings">RECORDED_AUDIO</script>
 <script type="application/octet-stream" id="asset">ASSET_DATA</script>
 <script>APP_CODE</script></body></html>
