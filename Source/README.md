@@ -34,6 +34,8 @@ Maximum targets 1.5× linear resolution at 1080p with a limit of 8.4 megapixels.
 - If the graphics chip runs out of memory, the game starts again in Light.
 - `./Start.sh` opens an own Chrome window on the NVIDIA chip of a laptop with two chips. It has its own profile in `~/.local/share/bmw-simulator`, so records from another browser are not in it. `./Start.sh --normal` opens the usual browser.
 - Snow lies on the windscreen, its border and the mirrors until the wipers clear their area, seen from inside and outside; heating melts it in about a minute, defrost in half. **film.js** and **glass.js** share what the blades have passed.
+- Closing that window also stops the game's server. Starting again while it runs only opens a new window.
+- `Source/icon.svg` is the app icon; `node Source/icon.mjs` writes `icon.png`, which the build puts into the page.
 - **power.mjs** holds these rules, `node Source/test-power.mjs` tests them.
 
 Entering the driver’s seat wakes the displays in accessory mode. Starting the car runs the instrument sweep before bringing the center display back online. Tap the center screen after shutdown to return to accessory mode. The camera lifts toward the road as speed increases. Disable **Body motion** to keep the seated angle fixed. In a cabin view the interface hides while driving. **I** toggles immersive driving. Hover or tap at the top right to reveal controls. For touch driving, turn immersive driving off in settings.

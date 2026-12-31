@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="256x256" href="APP_ICON">
 <title>BMW M5 G90 · Driving simulator</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}
+:root{color-scheme:dark}option{background:#131a26;color:#f3f7ff}option:checked{background:#1d5fa8}*{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}
 #speedBlur{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:0;-webkit-mask-image:radial-gradient(ellipse 58% 62% at 50% 50%,transparent 55%,#000 100%);mask-image:radial-gradient(ellipse 58% 62% at 50% 50%,transparent 55%,#000 100%)}
 button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,dialog{border:1px solid #ffffff24;color:inherit;background:linear-gradient(#1a2230ec,#090d14f2);border-radius:12px;box-shadow:0 6px 22px #0006,inset 0 1px #ffffff14}button,select{padding:10px 14px;cursor:pointer;touch-action:none;font-weight:600;font-size:13px}button:hover,button:focus-visible,button[aria-pressed=true],button:active{color:var(--blue);border-color:#8bdaff99;background:linear-gradient(#1d3a52f2,#0d1f30f5)}button:disabled{opacity:.5}a{color:var(--blue)}
 header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}

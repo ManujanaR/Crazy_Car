@@ -10,7 +10,7 @@ A driving simulator for your browser, inspired by the BMW M5 G90. Wake up at hom
 2. Start it:
    - **Windows:** double-click `Start.bat`. Nothing to install.
    - **Linux and Mac:** install [Node.js](https://nodejs.org) 22, open a terminal in the folder and run `sh Start.sh`.
-3. Your browser opens the game. If it does not, open `http://127.0.0.1:45890/`. Keep the black window open while you play.
+3. The game opens in its own window or in your browser. If it does not, open `http://127.0.0.1:45890/`. Keep the black window open while you play.
 
 You need a current desktop browser with WebGL 2, such as Chrome or Edge, and about 1 GB of free disk space. If it runs slowly, press **Esc** and set **Detail** to **Light**.
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5c"/><stop offset=".45" stop-color="#5a3a86"/><stop offset=".62" stop-color="#ff8a5c"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f42"/><stop offset="1" stop-color="#0c0f18"/></linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ff0d0"/><stop offset=".5" stop-color="#10b9a6"/><stop offset="1" stop-color="#067268"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26345c"/><stop offset="1" stop-color="#0a1020"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fffbe0" stop-opacity=".95"/><stop offset=".3" stop-color="#ffe38a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd35c" stop-opacity="0"/></radialGradient>
+<clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="108"/></clipPath>
+</defs>
+<g clip-path="url(#tile)">
+<rect width="512" height="512" fill="url(#sky)"/>
+<circle cx="256" cy="212" r="96" fill="#ffd27a"/>
+<path d="M0 262 92 196 168 250 236 214 330 256 412 190 512 258V320H0Z" fill="#2b2350"/>
+<rect y="280" width="512" height="232" fill="#171a33"/>
+<path d="M196 280H316L560 512H-48Z" fill="url(#road)"/>
+<path d="M244 452H268L276 512H236Z" fill="#fff"/>
+</g>
+<ellipse cx="256" cy="412" rx="176" ry="20" fill="#000" opacity=".55"/>
+<rect x="92" y="352" width="62" height="66" rx="16" fill="#05070c"/><rect x="358" y="352" width="62" height="66" rx="16" fill="#05070c"/>
+<path d="M150 262C164 206 180 184 206 180Q256 174 306 180C332 184 348 206 362 262L414 286Q432 296 432 322V368Q432 390 410 390H102Q80 390 80 368V322Q80 296 98 286Z" fill="url(#body)"/>
+<path d="M172 260C182 222 194 204 212 201Q256 196 300 201C318 204 330 222 340 260Q256 250 172 260Z" fill="url(#glass)"/>
+<path d="M196 254 226 200H254L222 252Z" fill="#fff" opacity=".16"/>
+<path d="M150 264 122 250Q108 246 106 258L108 270 142 276ZM362 264 390 250Q404 246 406 258L404 270 370 276Z" fill="#0b8f82"/>
+<path d="M106 296 186 312Q256 304 326 312L406 296" fill="none" stroke="#b9fff2" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<path d="M176 346H336L318 378H194Z" fill="#07101a"/>
+<path d="M192 358H320" stroke="#1f3a44" stroke-width="6"/>
+<path d="M94 306 178 324 168 346 104 340Q92 330 94 306ZM418 306 334 324 344 346 408 340Q420 330 418 306Z" fill="#fffbe6"/>
+<circle cx="130" cy="326" r="84" fill="url(#glow)"/><circle cx="382" cy="326" r="84" fill="url(#glow)"/>
+</svg>
