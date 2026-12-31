@@ -170,3 +170,4 @@ async function review(){
  $('status').hidden=true
 }
 review().catch(e=>{console.error(e);$('status').textContent='Cannot display this model. Open in a current WebGL 2 browser. '+e.message})
+

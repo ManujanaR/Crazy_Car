@@ -4,7 +4,7 @@ export function restore(s){
  try{
   const data=JSON.parse(localStorage.getItem(key))
   if(!data)return
-  for(const k of ['best','driftBest'])if(Number.isFinite(data[k])&&data[k]>0)s[k]=data[k]
+  for(const k of ['driftBest'])if(Number.isFinite(data[k])&&data[k]>0)s[k]=data[k]
   for(const k of ['100','200','quarter']){
    const value=data.personal?.[k]
    if(Number.isFinite(value)&&value>0)s.personal[k]=value
@@ -16,8 +16,11 @@ export function restore(s){
  }catch{}
 }
 export function save(s){
+ let old
+ try{old=JSON.parse(localStorage.getItem(key))}catch{}
+ // Keeps records this version no longer shows, such as the old circuit's best lap.
  try{
-  localStorage.setItem(key,JSON.stringify({presets:s.presets,best:s.best,driftBest:s.driftBest,personal:s.personal}))
+  localStorage.setItem(key,JSON.stringify({...old,presets:s.presets,driftBest:s.driftBest,personal:s.personal}))
   return true
  }catch{return false}
 }

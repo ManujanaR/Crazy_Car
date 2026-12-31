@@ -18,6 +18,12 @@ node_modules/
 *.wav
 *.ogg
 /Ambience/
+/Effects/
+/Places/
+/Ready/
+/Sounds/
+/Traffic/
+/voice/
 /bmw-m5-*/
 /Interior/
 /Exterior/

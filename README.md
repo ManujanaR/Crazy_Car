@@ -1,24 +1,53 @@
 # Crazy_Car
 
-An independent Three.js driving simulator inspired by the BMW M5 G90. Explore the cabin, open the doors, hood and trunk, drive a timed lap on a fictional test circuit or follow the Colombo waterfront from Fort to Kollupitiya. The finished build runs offline in a WebGL 2 browser.
+A driving simulator for your browser, inspired by the BMW M5 G90. Wake up at home, take your key, get into the car and drive into a world with no end. It runs offline on your own computer.
 
-## Run the model-free tests
+![The M5 in front of the house](Source/start.jpg)
 
-Clone the repository, install Node.js 22 (which includes npm), and run these commands from the repository root:
+## Play
 
-```sh
-git clone https://github.com/ManujanaR/Crazy_Car.git
-cd Crazy_Car
-npm install --prefix Source
-node Source/test-drive.mjs
-node Source/test-colombo.mjs --colombo
-```
+1. Download **Crazy_Car.zip** from the [latest release](https://github.com/ManujanaR/Crazy_Car/releases/latest) and unpack the whole folder.
+2. Start it:
+   - **Windows:** double-click `Start.bat`. Nothing to install.
+   - **Linux and Mac:** install [Node.js](https://nodejs.org) 22, open a terminal in the folder and run `sh Start.sh`.
+3. Your browser opens the game. If it does not, open `http://127.0.0.1:45890/`. Keep the black window open while you play.
 
-These terminal tests cover vehicle behavior, traffic, and manual and Autopilot laps. They need no car model or graphics hardware, but they are not the graphical driving simulation.
+You need a current desktop browser with WebGL 2, such as Chrome or Edge, and about 1 GB of free disk space. If it runs slowly, press **Esc** and set **Detail** to **Light**.
 
-## Build and play the interactive simulation
+**Story start** begins at home, **Free world** begins on the road.
 
-Install Node.js 22 (which includes npm), clone the repository, and build from the `Crazy_Car` project folder:
+## Drive away
+
+Follow the blue button at the bottom, it always shows the next step. With the keyboard:
+
+1. Get in, close the door and press **B** for the belt.
+2. Hold **S** (brake), press **F** to start and wait for **READY**.
+3. Still holding **S**, press **G** for Drive and **Space** for the parking brake.
+4. Release **S** and drive.
+
+| Key | What it does |
+|---|---|
+| W / S, A / D | Gas / brake, steer |
+| Z / X | Turn signals |
+| L, K, V | Lights, high beam, wipers |
+| H | Horn |
+| T | Driving Assistant |
+| Y | Number of cars each way |
+| R, P | Reverse, park |
+| C | Look around, get in or out |
+| Esc | Pause and settings |
+
+## What is in it
+
+- An endless road through forest, towns, desert, coast and hills, different every time
+- Cars from both sides that keep to the rules, pass, signal and stop at crossings
+- Road rules for you too: speed limits, stop signs, speed cameras and fines (can be switched off in the settings)
+- Rain, snow, day and night, damage, fire, fuel stations, cafés and a car wash
+- A cabin to touch: doors, seats, screens, switches and mirrors
+
+## Build it yourself
+
+You need Git and Node.js 22.
 
 ```sh
 git clone https://github.com/ManujanaR/Crazy_Car.git
@@ -28,22 +57,28 @@ node Source/build.mjs --drive
 node Source/verify.mjs --drive
 ```
 
-Open the generated `Drive.html` in a current desktop browser with WebGL 2 enabled, then select Colombo or the private circuit. The built page is self-contained and works offline.
+The houses, places, other cars and voice control are too big for git. Copy the folders `Ready` and `voice` from the release zip into `Crazy_Car` **before** you build, then run `sh Start.sh` or `Start.bat`. A build of your own uses generated sounds; the [developer guide](Source/README.md) explains how to add recorded ones.
 
-Enter through the driver's door, sit down, close the door and press **B** to buckle up. Hold **S**, press **F**, wait for **READY**, then press **G** and **Space** while keeping **S** down. Release **S** and use **W** to accelerate and **A/D** to steer.
+These tests need no 3D models and no graphics card:
 
-In Drive, release the pedals and press **T** for Autopilot or **Y** to cycle traffic. Use **1 / 2** for M presets and **M** for display modes. The in-car **Apps → Telemetry** screen shows laps, drifts and acceleration runs.
+```sh
+node Source/test-drive.mjs
+node Source/test-traffic.mjs
+node Source/test-fines.mjs
+node Source/test-stops.mjs
+node Source/test-power.mjs
+```
 
-See the [controls and model viewer guide](Source/README.md) for camera views, settings and limitations.
+The earlier version with the Colombo map is kept under the tag [`v1.0.0`](https://github.com/ManujanaR/Crazy_Car/tree/v1.0.0).
 
 ## Contribute
 
-Start with the [contributor guide](CONTRIBUTING.md). You can work on physics and regression tests without downloading the car.
+Start with the [contributor guide](CONTRIBUTING.md). You can work on physics and tests without downloading the models.
 
 ## License and credits
 
-Crazy_Car's original simulator code is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Dependencies retain their own licenses.
+Crazy_Car's original simulator code is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). Dependencies keep their own licenses.
 
-The model (`G90-original.glb` and `textures/`) is by [MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) and is licensed separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial, attribution, ShareAlike) — not GPL-3.0-only. See [map and asset credits](Source/README.md#map-textures-and-audio) for OpenStreetMap ODbL data and Poly Haven CC0 textures. Reference media and generated builds (`Drive.html`, `G90-drive.glb`) remain excluded from git.
+The 3D models, pictures and sounds are **not** under the GPL. The M5 (`G90-original.glb` and `textures/`) is by [MattDoesBlender](https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Some of the other cars are non-commercial too, so **the game as a whole may not be sold**. Every maker and license is listed under [Downloaded models](Source/README.md#downloaded-models).
 
-This is an unofficial simulation with approximate vehicle behavior.
+This is an unofficial fan project with approximate vehicle behavior. It is not connected to BMW or any other brand shown.

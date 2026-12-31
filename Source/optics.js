@@ -3,7 +3,7 @@ import {lit} from './physics.mjs'
 import {canvasMap} from './track.js'
 const V=(...v)=>new T.Vector3(...v)
 export function optics(car,s){
- const mirrors=[],lamps=[],beams=[],flares=[]
+ const mirrors=[],lamps=[],beams=[],flares=[],halos=[]
  const soft=canvasMap(128,128,c=>{
   const g=c.createRadialGradient(64,64,0,64,64,64)
   g.addColorStop(0,'#ffffffcb');g.addColorStop(.23,'#ffffff39');g.addColorStop(1,'#ffffff00')
@@ -15,6 +15,20 @@ export function optics(car,s){
   const name=o.material.name
   if(name.startsWith('Optic')){
    lamps.push(o)
+   // Tone mapping turns bright red into orange. The light guides are also thicker on the real car.
+   o.material.toneMapped=false
+   const grow=name.includes('Tail')?.0042:name.includes('Stop')?.003:name.includes('Grille')?.0012:name.includes('Day')?.0025:0
+   if(grow){
+    const p=o.geometry.attributes.position,n=o.geometry.attributes.normal
+    for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*grow,p.getY(i)+n.getY(i)*grow,p.getZ(i)+n.getZ(i)*grow)
+    if(!/Stop/.test(name)){
+     // A faint wider shell keeps the outline whole at a distance.
+     const wide=o.geometry.clone(),q=wide.attributes.position
+     for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i)+n.getX(i)*.008,q.getY(i)+n.getY(i)*.008,q.getZ(i)+n.getZ(i)*.008)
+     const glow=new T.Mesh(wide,new T.MeshBasicMaterial({color:o.material.emissive,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
+     o.add(glow);halos.push(glow)
+    }
+   }
    if(/Day|Tail|Projector/.test(name)){
     const p=o.geometry.attributes.position
     for(let i=0;i<p.count;i+=99){
@@ -38,7 +52,7 @@ export function optics(car,s){
   for(let i=0;i<p.count;i++)uv.push(.5+(p.getX(i)-center.x)/size.x,.5+(p.getY(i)-center.y)/size.y)
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   const aspect=Math.hypot(size.x,size.z)/size.y
-  const rt=new T.WebGLRenderTarget(side?768:1152,side?532:298)
+  const rt=new T.WebGLRenderTarget(side?528:864,side?366:224)
   const cam=new T.PerspectiveCamera(side?30:8,aspect,.05,1500)
   cam.layers.enable(3)
   const original=o.material,live=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:true})
@@ -94,7 +108,7 @@ export function optics(car,s){
    }
    if(s.gear==='R'){
     reverseCam.position.copy(rig.localToWorld(V(0,.91,-2.5)))
-    reverseCam.rotation.set(-.28,s.yaw,0,'YXZ')
+    reverseCam.rotation.set(-.28+rig.rotation.x,s.yaw,0,'YXZ')
     back.viewport.set(0,0,1152,512)
     renderer.setRenderTarget(back);renderer.render(scene,reverseCam)
     overhead.position.copy(rig.localToWorld(V(0,5.6,0)))
@@ -116,14 +130,16 @@ export function optics(car,s){
   const on=lit(s),high=on&&s.high
   const intensity={Grille:on?1.9:welcome,Day:s.ready?2.2:welcome*1.5,Projector:on?(high?7:4):0,Tail:on?1.8:welcome,Stop:s.brake>.12?4:0,Reverse:s.gear==='R'?3:0}
   for(const o of lamps){
-   const m=o.material,k=m.name.slice(5,-1),blink=(s.signal&(m.name.endsWith('L')?1:2))&&Math.floor(s.time*3)%2===0
-   m.emissiveIntensity=k.startsWith('Turn')?(blink?3:0):k==='Day'&&blink?0:intensity[k]
+   const m=o.material,k=m.name.slice(5,-1),blink=((s.signal&(m.name.endsWith('L')?1:2))&&Math.floor(s.time*3)%2===0)||s.time<s.wink&&Math.floor((s.wink-s.time)*2.5)%2===0
+   const broken=s.damage.lamps[(/Tail|Stop|Rear|Reverse/.test(k)?2:0)+ +m.name.endsWith('R')]
+   m.emissiveIntensity=broken?0:k.startsWith('Turn')?(blink?3:0):k==='Day'&&blink?0:k==='Stop'&&s.fog&&on&&m.name.endsWith('L')?4:intensity[k]
   }
+  for(const h of halos)h.material.opacity=Math.min(.34,h.parent.material.emissiveIntensity*(s.night?.13:.05))
   for(const f of flares)f.material.opacity=Math.min(.52,f.parent.material.emissiveIntensity*(s.night?.18:.066))
   reverseLight.intensity=s.gear==='R'?43:0
-  for(const b of beams){
+  for(const [i,b] of beams.entries()){
    b.map=high?highMap:lowMap
-   b.intensity=on?(high?3150:1240):0;b.distance=high?160:78;b.angle=high?.22:.39
+   b.intensity=on&&!s.damage.lamps[i]?(high?3150:1240):0;b.distance=high?160:78;b.angle=high?.22:.39
    b.target.position.y=high?-.12:-.93
   }
  }

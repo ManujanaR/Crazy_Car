@@ -1,36 +1,43 @@
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
-import {city,course,signals,phase} from './course.mjs'
+import {origin} from './course.mjs'
+import {crushed,fleet} from './fleet.js'
+import {flashing,size} from './vehicles.mjs'
+import {coat} from './weather.mjs'
 
-// Batch moving bodies, wheels, pedestrians and lamps independently of traffic density.
-export function roadUsers(scene){
+// Batch moving bodies, wheels and lamps independently of traffic density.
+export function roadUsers(scene,halo=null,under=null){
  function batch(geo,n,bright=false){
   const mesh=new T.InstancedMesh(geo,bright?new T.MeshBasicMaterial({toneMapped:false}):new T.MeshStandardMaterial({roughness:.52}),n)
   mesh.castShadow=!bright;mesh.frustumCulled=false;mesh.count=0;scene.add(mesh)
   return mesh
  }
- const count=city?60:6
+ const count=14
  const body=batch(new T.BoxGeometry(),count*65)
  const shell=batch(new RoundedBoxGeometry(1,1,1,2,.13),count*4)
- shell.material.metalness=.28;shell.material.roughness=.26
+ shell.material.metalness=.48;shell.material.roughness=.21
  const wheel=batch(new T.CylinderGeometry(.5,.5,1,14).rotateZ(Math.PI/2),count*12)
  const lamps=batch(new T.BoxGeometry(),count*8,true)
  const roofGeo=new T.BoxGeometry(),pos=roofGeo.attributes.position
  for(let i=0;i<pos.count;i++)if(pos.getY(i)>0){pos.setX(i,pos.getX(i)*.86);pos.setZ(i,pos.getZ(i)*.6-.025)}
  roofGeo.computeVertexNormals()
  const cabin=batch(roofGeo,count*2)
- const people=batch(new T.SphereGeometry(.5,7,5),city?6200:1)
+ cabin.material.metalness=.63;cabin.material.roughness=.14
+ const people=batch(new T.SphereGeometry(.5,7,5),count*2)
+ let blink=false
  const obj=new T.Object3D(),color=new T.Color()
- let root,co,si,next=0
- function place(o){root=o;co=Math.cos(o.yaw);si=Math.sin(o.yaw)}
+ let root,co,si,next=0,dent
+ function place(o){root={yaw:o.yaw,y:o.y,grade:o.grade||0,x:o.x-origin.x,z:o.z-origin.z};co=Math.cos(o.yaw);si=Math.sin(o.yaw)}
  function part(mesh,c,x,y,z,w,h,l,tilt=0){
-  obj.rotation.set(tilt,root.yaw,0,'YXZ')
-  obj.position.set(root.x+co*x+si*z,y,root.z-si*x+co*z)
+  if(dent){const a=crushed(z-l/2,dent),b=crushed(z+l/2,dent);z=(a+b)/2;l=Math.max(.02,b-a);if(z*dent.end>1.2){y+=Math.sin(x*5+z*3)*dent.depth*.12;tilt+=Math.sin(x*3+2)*dent.depth*.25}}
+  obj.rotation.set(tilt-Math.atan(root.grade),root.yaw,0,'YXZ')
+  obj.position.set(root.x+co*x+si*z,y+(root.y||0)+z*root.grade,root.z-si*x+co*z)
   obj.scale.set(w,h,l);obj.updateMatrix()
   mesh.setMatrixAt(mesh.count,obj.matrix);mesh.setColorAt(mesh.count++,color.setHex(c))
  }
+ const shine=(c,x,y,z,size)=>{const was=dent;dent=null;part(glare,c,x,y,z,size,size,1);dent=was}
  function vehicle(car,i,far,night){
-  place(car)
+  place(car);dent=car.dent
   const {type}=car,bus=type==='bus',tuk=type==='tuk',van=type==='van',bike=type==='bike',suv=type==='suv'
   const paint=bus?0xb52920:tuk?[0x167351,0xc52d20,0x235792][i%3]:[0xe7e7e2,0x41738b,0x535968,0xd9d8ce,0xc79152,0x78222c,0x152631][i%7]
   const w=bus?2.42:tuk?1.39:bike?.54:1.83,l=bus?10:tuk?2.75:van?5.05:bike?1.96:type==='compact'?3.65:4.54
@@ -91,8 +98,10 @@ export function roadUsers(scene){
    part(body,black,0,h*.55,-l*.51,.36,.048,.012)
   }
   for(const side of [-1,1]){
-   part(lamps,car.braking?0xff3116:0xaa1818,side*w*.35,h*.76,-l*.505,w*.23,.14,.06)
-   part(lamps,night?0xfff5c8:0xc4d2cc,side*w*.35,h*.78,l*.505,w*.235,.136,.07)
+   if(night&&!car.off){if(dent?.end!==-1)part(glare,0xd01c14,side*w*.35,h*.76,-l*.505-.08,1,1,1);if(dent?.end!==1)part(glare,0xfff0c4,side*w*.35,h*.78,l*.505+.08,1.7,1.7,1)}
+   const hazard=car.free&&blink?0xffa020:0
+   if(dent?.end!==-1)part(lamps,hazard||(car.off?0x4a0c0e:car.braking?0xff3116:0xaa1818),side*w*.35,h*.76,-l*.505,w*.23,.14,.06)
+   if(dent?.end!==1)part(lamps,hazard||(car.off?0x9aa4a4:night?0xfff5c8:0xc4d2cc),side*w*.35,h*.78,l*.505,w*.235,.136,.07)
    for(const j of [-1,1]){
     if((bike||tuk&&j>0)&&side>0)continue
     const x=bike||tuk&&j>0?0:w*.45*side
@@ -104,55 +113,47 @@ export function roadUsers(scene){
    }
   }
  }
- function walk(s,i,eco){
-  const light=signals[i%signals.length],cross=i<signals.length
-  const n=course.length
-  const a=cross?light.i:(i*69+Math.floor(s.time*.74))%n
-  const p=course[a]
-  if((p.x-s.x)**2+(p.z-s.z)**2>(eco?78:160)**2)return
-  const u=cross?Math.min(1,Math.max(0,(phase(light,s.time)-23)/9)):(s.time*.74)%1
-  const side=cross?5.2-10.4*u:5.14+.43*Math.sin(i)
-  const along=cross?5:u*1.7
-  place({x:p.x+side*p.nx-along*p.nz,z:p.z+side*p.nz+along*p.nx,yaw:Math.atan2(-p.nz,p.nx)-(cross?Math.PI/2:0)})
-  const skin=[0xa2694c,0x79452e,0xc38d6a][i%3],shirt=[0xf1debb,0x37a29b,0xc04029,0x253658,0xd99e22,0xe8e5dc][i%6]
-  const y=cross&&u>0&&u<1?.01:.15,swing=cross&&(u===0||u===1)?0:Math.sin(s.time*6+i)
-  // Swing from the hips and shoulders. The trailing leg flexes at the knee.
-  const pants=[0x24282c,0x4c5260,0x383837,0x785e45][i%4]
-  const bob=.034*swing*swing,hip=y+.91+bob,top=hip+.47
-  part(people,pants,0,hip,.01,.351,.25,.26)
-  part(people,shirt,0,hip+.22,.014,.39,.615,.283,.06)
-  part(people,shirt,0,top-.047,.023,.481,.249,.265)
-  part(people,skin,0,top+.085,.02,.13,.22,.139)
-  part(people,skin,0,top+.229,.051,.209,.27,.224)
-  part(people,0x211b1a,0,top+.287,.015,.223,.215,.232)
-  if(i%3===0)part(people,0x312d37,0,hip+.262,-.155,.332,.502,.19)
-  if(i%4===1)part(people,0x18131a,0,top+.151,-.063,.237,.339,.152)
-  function limb(c,x,Y,Z,l,r,a){
-   const dz=l*Math.sin(a),dy=l*Math.cos(a)
-   part(people,c,x,Y-dy/2,Z+dz/2,r,l+r*.68,r,-a)
-   return [Y-dy,Z+dz]
-  }
-  for(const sign of [-1,1]){
-   const stride=sign*swing,x=.092*sign
-   const knee=limb(pants,x,hip,0,.435,.166,.4*stride+.09)
-   const foot=limb(pants,x,...knee,.415,.124,.36*stride-.13-Math.max(0,-stride)*.22)
-   part(people,0x201c19,x,foot[0],foot[1]+.055,.132,.119,.265)
-   const arm=limb(shirt,.219*sign,top-.039,.025,.168,.136,-.44*stride-.11)
-   const elbow=limb(skin,.22*sign,...arm,.145,.091,-.44*stride-.11)
-   const wrist=limb(skin,.224*sign,...elbow,.26,.081,-.44*stride+.23)
-   part(people,skin,.224*sign,wrist[0]-.045,wrist[1],.083,.155,.084)
-  }
- }
- const batches=[body,shell,wheel,cabin,lamps,people]
- return (s,eco)=>{
+ // Light of lamps in the dark, seen from ahead and behind
+ const glare=batch(new T.PlaneGeometry(),count*12,true);glare.castShadow=false
+ Object.assign(glare.material,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,opacity:.55,map:halo})
+ // The dark patch under a car, without which it seems to float
+ const ground=batch(new T.PlaneGeometry().rotateX(-Math.PI/2),count,true);ground.castShadow=false;ground.renderOrder=1
+ Object.assign(ground.material,{transparent:true,depthWrite:false,opacity:.75,map:under,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ const batches=[ground,glare,body,shell,wheel,cabin,lamps,people]
+ let real,drawn=0
+ function draw(s,eco,parked=[]){
   if(eco&&s.time<next&&next-s.time<.1)return
-  next=s.time+1/20
+  const d=Math.min(1,Math.max(0,s.time-drawn));drawn=s.time;next=s.time+1/20;blink=Math.floor(s.time*3)%2===0
   for(const mesh of batches)mesh.count=0
-  for(const [i,car] of s.traffic.entries()){
-   const d=(car.x-s.x)**2+(car.z-s.z)**2
-   if(d<(eco?195:350)**2)vehicle(car,i,d>85**2,s.night)
+  real?.begin()
+  // Nearest first: only the closest cars get the full model.
+  const cars=[...s.traffic.map((car,i)=>[car,car.look??i]),...parked.map(car=>[car,car.look])].map(([car,look])=>({car,look,far:Math.hypot(car.x-s.x,car.z-s.z)})).sort((a,b)=>a.far-b.far)
+  for(const {car,look,far} of cars){
+   if(!car.off&&far>=(eco?300:450))continue
+   const night=s.night&&!car.off
+   if(real&&(!car.type||car.model||car.type==='sedan')){
+    place(car);coat(car,s,car.v||0,d);real.add(root,car,look,far,{night,blink,eco,time:s.time})
+    if(far<130){const q=size(car);dent=null;part(ground,0xffffff,0,.03,0,q.w*3,1,q.l*2.35)}
+    const {Front:f,Tail:t,Blue:b}=real.spots(car),flash=b&&flashing(car,s.time)
+    if(flash?.color)shine(flash.color,(flash.side?-1:1)*Math.max(.35,b[0]),b[1],b[2],night?3.4:1.5)
+    const warn=car.alarm>s.time&&s.time*4%1<.55
+    if(warn&&car.dent?.end!==1)for(const side of [-1,1])shine(0xfff6dc,side*f[0],f[1],f[2]+.12,night?3.2:2.2)
+    if(night)for(const side of [-1,1]){
+     if(car.dent?.end!==-1)shine(0xd01c14,side*t[0],t[1],crushed(t[2],car.dent)-.1,1)
+     // A bright lamp inside a wide soft glow, as the eyes see headlights at night
+     if(car.dent?.end!==1){const z=crushed(f[2],car.dent);shine(0xffffff,side*f[0],f[1],z+.16,.5);shine(0xffffff,side*f[0],f[1],z+.17,.5);shine(0xfff0c4,side*f[0],f[1],z+.2,2.9)}
+    }
+    // Their light on the road ahead of them
+    if(night&&car.dent?.end!==1&&far<260){dent=null;part(glare,0x6b5f48,0,.06,f[2]+8,5,17,1,-Math.PI/2)}
+   }else vehicle(car,look,far>85,night)
   }
-  if(city)for(let i=0;i<233;i++)walk(s,i,eco)
+  // A speed camera has just flashed.
+  const L=s.law;if(L&&s.time-L.flash<.16&&s.time>=L.flash){dent=null;place({...L.eye,yaw:s.yaw+Math.PI});for(const size of [2,16])shine(0xffd9d0,0,0,0,size)}
+  real?.end()
   for(const mesh of batches)if(mesh.count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
  }
+ // Once the driver's own car is loaded, the others are drawn from the same model.
+ draw.dress=car=>{real=fleet(car,scene,count)}
+ draw.enlist=(name,root)=>real.enlist(name,root)
+ return draw
 }

@@ -2,106 +2,113 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crazy Car · Colombo & Circuit</title>
+<link rel="icon" href="data:,">
+<title>BMW M5 G90 · Driving simulator</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}#weather{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
-button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,dialog{border:1px solid #ffffff30;color:inherit;background:#0a111be8;border-radius:9px;box-shadow:0 4px 16px #0002}button,select{padding:10px 14px;cursor:pointer;touch-action:none;font-weight:600;font-size:13px}button:hover,button:focus-visible,button[aria-pressed=true],button:active{color:var(--blue);border-color:var(--blue);background:#112b40}button:disabled{opacity:.5}a{color:var(--blue)}
-header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,#timer,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}#timer{padding:11px 17px;letter-spacing:1px;font-variant-numeric:tabular-nums}
-#guide,#notice,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;padding:14px 21px}#guide{bottom:12%;font-size:15px;background:#f2f7fc;color:#0d1927;border:none}#guide:hover{background:var(--blue)}#notice{top:12%;pointer-events:none}#status{top:43%}
-#panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#meter{display:flex;align-items:center;gap:12px;padding:8px 16px;font-variant-numeric:tabular-nums}#speed{font-size:26px}#gear{color:var(--blue);font-size:21px}#state{white-space:pre-line;font-size:11px;font-weight:700}#systems{position:fixed;left:2.3%;bottom:calc(3% + 66px);padding:9px 14px;font-size:12px;font-weight:650;color:var(--blue);pointer-events:none}
+*{box-sizing:border-box}body{margin:0;background:#10151e;color:#f3f7ff;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;--blue:#8bdaff}canvas{display:block;touch-action:none;cursor:grab}
+#speedBlur{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:0;-webkit-mask-image:radial-gradient(ellipse 58% 62% at 50% 50%,transparent 55%,#000 100%);mask-image:radial-gradient(ellipse 58% 62% at 50% 50%,transparent 55%,#000 100%)}
+button,select,input{font:inherit;accent-color:var(--blue)}button,select,.plate,dialog{border:1px solid #ffffff24;color:inherit;background:linear-gradient(#1a2230ec,#090d14f2);border-radius:12px;box-shadow:0 6px 22px #0006,inset 0 1px #ffffff14}button,select{padding:10px 14px;cursor:pointer;touch-action:none;font-weight:600;font-size:13px}button:hover,button:focus-visible,button[aria-pressed=true],button:active{color:var(--blue);border-color:#8bdaff99;background:linear-gradient(#1d3a52f2,#0d1f30f5)}button:disabled{opacity:.5}a{color:var(--blue)}
+header,footer{position:fixed;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px}header{top:3%}footer{bottom:3%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end}header>*,footer>*{pointer-events:auto}#brand{font-size:23px;font-weight:850;letter-spacing:-1px;font-style:italic;display:flex;align-items:center;gap:5px;text-shadow:0 1px 7px #0008}i{display:inline-block;transform:skew(-23deg);background:linear-gradient(90deg,#56bfff 33%,#173fad 33%,#173fad 66%,#ee293c 66%);width:24px;height:20px;margin-right:2px}small,h3{font:600 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{margin-left:9px;letter-spacing:2px}
+#notice,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;padding:14px 21px}#notice{top:12%;pointer-events:none}#status{top:43%}
+#daze{position:fixed;inset:0;pointer-events:none;opacity:0;background:#000}
+#report{position:fixed;right:16px;top:84px;width:min(270px,80%);max-height:calc(100vh - 170px);overflow:auto;scrollbar-width:thin;padding:12px 14px;font-size:12px}#report .row{flex-wrap:wrap}#report .row button{flex:1 1 45%;padding:8px 6px}#report ul{padding-left:16px;margin:6px 0;font-size:11.5px;line-height:1.4;color:#c9d4e3}#report p{line-height:1.5}
+#panel{position:fixed;right:2.3%;top:calc(3% + 53px);width:min(380px,95%);max-height:68vh;overflow:auto;padding:16px}h3{color:var(--blue);margin:18px 0 9px}h3:first-child{margin-top:0}.row{display:flex;flex-wrap:wrap;gap:5px}.row button{flex:auto;padding:10px}#systems{position:fixed;left:2.3%;bottom:calc(3% + 88px);padding:9px 14px;font-size:12px;font-weight:650;color:var(--blue);pointer-events:none}
 #systems:empty,.immersive #systems{display:none}
-#pedals button{min-height:46px;min-width:52px}
 dialog{max-height:90dvh;overflow:auto;width:min(520px,96vw);padding:24px;background:#101a27}dialog::backdrop{background:#060b14a6;backdrop-filter:blur(5px)}dialog p{line-height:1.65;color:#c9d4e3}dialog label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}dialog input{max-width:55%}audio{width:100%;height:34px;margin:8px 0}#resume{float:right}.muted{font-size:12px;color:#a6b2c6}
-@media(max-width:800px),(max-height:550px){small,#timer{display:none}button,select{font-size:12px;padding:8px}#guide{bottom:15%;font-size:13px;padding:10px}#meter{padding:5px 9px;gap:5px}#speed{font-size:18px}#pedals button{min-width:30px;min-height:40px}#notice{top:17%}#panel{max-height:calc(100dvh - 127px)}}
-@media(max-width:530px){#meter{position:fixed;left:2%;bottom:10%}#guide{bottom:19%}#brand{font-size:18px}#brand i{height:15px;width:17px}header{top:2%}footer{justify-content:center}}
-
-.immersive header,.immersive footer,.immersive #guide,.immersive #panel{display:none}
+.immersive header,.immersive footer,.immersive #steer,.immersive #feet,.immersive #panel{display:none}
 #reveal{position:fixed;right:2%;top:3%;display:none}
 .immersive #reveal{display:block;opacity:0}
 .immersive #reveal:hover,.immersive #reveal:focus{opacity:1}
 @media(pointer:coarse){.immersive #reveal{opacity:.7}}
-#guide{bottom:3%;font-size:13px;padding:11px 16px}
-@media(max-width:940px){#guide{bottom:19%}}
-#locations{position:fixed;inset:0;overflow:auto;background:radial-gradient(ellipse at 65% 0%,#23364a,transparent 65%),#080e15;color:#f3f7ff}
-#locations main{max-width:1070px;width:92%;margin:auto;padding:clamp(24px,10vh,140px) 0}
-#locations h1{font-size:clamp(32px,5vw,66px);letter-spacing:-.05em;margin:16px 0 36px;font-weight:550}
-#routes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-#routes button{text-align:left;overflow:hidden;padding:0;border-radius:15px;background:#111d29;font-weight:400}
-#routes button:hover,#routes button:focus-visible{outline:2px solid #8bdaff}
-#routes svg{width:100%;display:block}
-#routes strong,#routes span{display:block;margin:14px 22px}
-#routes strong{font-size:clamp(20px,2.3vw,32px);letter-spacing:-.035em}
-#routes span{font-size:14px;color:#c7d3e1;margin-bottom:22px}
-#routes b{float:right;color:#99d3fa}
-#locations p{margin-top:24px;color:#adbcd0;line-height:1.6}
-#locations small{margin:0;color:#adcee6}
-#credit{position:fixed;bottom:2px;left:6px;font-size:10px;background:#0009;padding:0 4px}
-@media(max-width:640px){#routes{grid-template-columns:1fr}#routes svg{height:150px;object-fit:cover}#locations h1{margin-bottom:15px}}
+.foot #meter,.foot #systems{display:none}
+/* Start screen and the films of the story */
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;background:linear-gradient(#0a0f1700 35%,#070b12e6),START_PICTURE center/cover #0d131c}#start h1{margin:0;font:italic 800 clamp(44px,8vw,104px)/1 system-ui,sans-serif;letter-spacing:-3px;text-shadow:0 4px 30px #000a}#start h1 i{display:inline-block;width:.62em;height:.62em;margin-right:.18em;transform:skewX(-18deg);background:linear-gradient(90deg,#66c0f0 33%,#2b4a9b 33% 66%,#e7222e 66%)}#start p{margin:10px 0 24px;font-size:17px;color:#dbe5f3;text-shadow:0 1px 8px #000}#start div{display:flex;flex-wrap:wrap;gap:12px}#start button{height:56px;padding:0 28px;font-size:17px;border-radius:28px}#start #story{color:#fff;background:linear-gradient(#2a74c9,#174a94);border-color:#8bc4ff88}#start button:disabled{opacity:.45}#start #needs{margin:14px 0 0;font-size:14px}
+#veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#000}
+/* Eyelids: --open goes from 0 to 1 */
+#lids{position:fixed;inset:0;overflow:hidden;pointer-events:none;--open:0}#lids:before,#lids:after{content:'';position:absolute;left:-20vw;right:-20vw;height:80vh;background:#050304;box-shadow:0 0 70px 34px #050304}#lids:before{bottom:46%;border-radius:0 0 50% 50%/0 0 26% 26%;transform:translateY(calc(var(--open)*-78vh))}#lids:after{top:54%;border-radius:50% 50% 0 0/20% 20% 0 0;transform:translateY(calc(var(--open)*74vh))}
+#bars{position:fixed;inset:0;pointer-events:none;overflow:hidden}#bars:before,#bars:after{content:'';position:absolute;left:0;right:0;height:11.5vh;background:#000;transition:transform .7s}#bars:before{top:0;transform:translateY(-101%)}#bars:after{bottom:0;transform:translateY(101%)}.cinema #bars:before,.cinema #bars:after{transform:none}
+#words{position:fixed;left:50%;bottom:3.6vh;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:clamp(16px,2.3vh,24px);text-shadow:0 1px 6px #000;pointer-events:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;text-shadow:0 3px 34px #000c;background:radial-gradient(closest-side,#0009,#0000)}#title b{font:italic 800 clamp(42px,9vw,128px)/1 system-ui,sans-serif;letter-spacing:-2px}#title span{margin-top:14px;font-size:clamp(15px,2.2vw,28px);letter-spacing:.24em;text-transform:uppercase}
+#goal{position:fixed;top:calc(3% + 4px);left:50%;transform:translateX(-50%);padding:9px 20px;border-radius:20px;font-size:15px;font-weight:600;pointer-events:none;max-width:60vw}#skip{position:fixed;right:2.3%;top:calc(3% + 53px);display:inline-flex;align-items:center;gap:10px;height:38px;font-size:13px}.cinema #skip{top:auto;bottom:2.4vh;opacity:.75}#status{z-index:1}
+.cinema header,.cinema footer,.cinema #panel,.cinema #notice,.cinema #steer,.cinema #feet,.cinema #systems,.cinema #reveal,.cinema #report{display:none}
+@media(max-width:800px){#goal{top:calc(3% + 104px);max-width:90vw;font-size:13px}#words{bottom:calc(2.4vh + 46px)}}
+[hidden]{display:none!important}
+kbd{font:700 11px system-ui,sans-serif;min-width:22px;padding:3px 7px;border-radius:6px;background:#ffffff1c;border:1px solid #ffffff38;border-bottom-width:2px;text-align:center}
+#controls,#pause,#look,#step{height:42px}#look,#step,#guide{display:inline-flex;align-items:center;gap:10px}#ways{grid-column:3;justify-self:end;display:flex;gap:8px;pointer-events:none}#ways>*{pointer-events:auto}
+#guide{grid-column:2;height:50px;padding:0 20px;font-size:15px;border-radius:25px;color:#fff;background:linear-gradient(#2a74c9,#174a94);border-color:#8bc4ff88;box-shadow:0 8px 26px #0008,inset 0 1px #ffffff40}#guide:hover,#guide:focus-visible{color:#fff;background:linear-gradient(#3b8be6,#1f5cb2)}#guide:disabled{opacity:1;color:#c9d4e3;background:linear-gradient(#1a2230ec,#090d14f2);cursor:default}#guide kbd{background:#0004;border-color:#ffffff59}
+#meter{grid-column:1;justify-self:start;position:relative;overflow:hidden;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;padding:10px 18px 10px 24px;font-variant-numeric:tabular-nums}#meter:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#56bfff 33%,#4a35b5 33% 66%,#ee293c 66%)}
+#dial{display:flex;align-items:baseline;gap:6px}#speed{font-size:42px;line-height:1;font-weight:300;min-width:1.7em;text-align:right;letter-spacing:-1px}#dial span{font-size:12px;color:#93a1b5}
+#gears{display:flex;gap:4px;font-weight:700;font-size:15px;color:#5d6a7d}#gears b{min-width:24px;padding:2px 4px;text-align:center;border-radius:6px}#gears .on{color:#fff;background:#2a74c9;box-shadow:0 0 12px #3b8be680}
+#lamps{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;font-weight:600;color:#93a1b5}#lamps svg{width:19px;height:19px;color:#39434f}#parked.on{color:#ff4d55;filter:drop-shadow(0 0 4px #ff4d55a0)}#held.on{color:#58dd87;filter:drop-shadow(0 0 4px #58dd87a0)}#state[data-drive=ev]{color:#8bdaff}#state[data-drive=v8]{color:#ffb27a}
+#timer{display:flex;gap:18px;padding:7px 18px;background:#090d1499;border-color:#ffffff14;box-shadow:none;font-variant-numeric:tabular-nums}#timer div{text-align:center;font-size:15px;font-weight:600;line-height:1.15}#timer span{display:block;font:500 10px system-ui;color:#93a1b5}
+/* Steering and pedals for touch screens */
+#steer,#feet{position:fixed;bottom:calc(3% + 96px);display:none;gap:14px;align-items:flex-end}#steer{left:2.3%}#feet{right:2.3%}.touch:not(.foot) #steer,.touch:not(.foot) #feet{display:flex}.touch:not(.foot) #systems{bottom:calc(3% + 190px)}
+#steer button{width:78px;height:78px;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 30%,#2b3546,#0a0f17 75%);border:2px solid #ffffff2e}#steer svg{width:34px;height:34px;vertical-align:middle}
+#feet button[data-hold]{position:relative;padding:0;border:1px solid #e8edf580;color:#0b0f15;font-size:11px;background:linear-gradient(100deg,#8b939e,#dfe4ea 28%,#9aa3af 52%,#d4dae1 74%,#7c858f);box-shadow:0 10px 20px #0009,inset 0 2px 2px #fff9,inset 0 -3px 4px #0006;transform-origin:50% 100%;transition:transform .08s}
+#feet button[data-hold]:before{content:'';position:absolute;inset:10px 9px 26px;border-radius:5px;background:repeating-linear-gradient(#14181f 0 7px,transparent 7px 13px)}#feet button[data-hold] span{position:absolute;left:0;right:0;bottom:6px}
+#feet [data-hold=brake]{width:104px;height:84px;border-radius:14px}#feet [data-hold=gas]{width:62px;height:124px;border-radius:14px 14px 18px 18px}
+#stop{display:flex;flex-direction:column;align-items:center;gap:8px}#hold{width:42px;height:34px;padding:0;border-radius:17px}#hold svg{width:18px;height:18px;vertical-align:middle}#hold[aria-pressed=true]{color:#58dd87;border-color:#58dd87}
+#steer button[aria-pressed=true],#steer button:active{transform:scale(.93);border-color:var(--blue);box-shadow:0 0 24px #3b8be6b0,inset 0 0 16px #3b8be680}
+#feet button[data-hold][aria-pressed=true],#feet button[data-hold]:active{transform:perspective(260px) rotateX(24deg) scale(.96)}#feet [data-hold=gas][aria-pressed=true],#feet [data-hold=gas]:active{box-shadow:0 0 26px #3b9bff}#feet [data-hold=brake][aria-pressed=true],#feet [data-hold=brake]:active{box-shadow:0 0 26px #ff3340}
+@media(max-width:800px),(max-height:550px){small,#timer{display:none}button,select{font-size:12px;padding:8px}#notice{top:17%}#panel{max-height:calc(100dvh - 127px)}#speed{font-size:30px}#meter{padding:7px 12px 7px 16px;column-gap:10px}#guide{height:44px;font-size:13px;padding:0 14px}#steer button{width:64px;height:64px}#feet [data-hold=brake]{width:84px;height:68px}#feet [data-hold=gas]{width:52px;height:98px}#steer,#feet{bottom:calc(3% + 78px)}}
+/* No room side by side: the next step gets its own line. */
+@media(max-width:900px){footer{grid-template-columns:auto 1fr;row-gap:10px}#guide{grid-column:1/3;grid-row:1;justify-self:center}#meter{grid-column:1}#ways{grid-column:2;flex-wrap:wrap;justify-content:flex-end}#steer,#feet{bottom:calc(3% + 142px)}.touch:not(.foot) #systems,#systems{bottom:calc(3% + 226px)}#brand{font-size:18px}#brand i{height:15px;width:17px}}
 </style>
 <body>
 <canvas id="view" aria-label="Interactive M5. Drag to look around or click a panel, seat or switch."></canvas>
-<canvas id="weather" width="1100" height="620"></canvas>
-<button id="reveal">Controls · I</button><header><div id="brand"><i></i>M5 <small>G90 &nbsp; / &nbsp; Test circuit</small></div>
-<div class="plate" id="timer"></div>
-<div><select id="camera" aria-label="Camera"></select> <button id="controls" aria-expanded="false">Controls</button> <button id="pause" aria-label="Pause and settings">Ⅱ</button></div></header>
-<button id="guide" hidden></button>
+<div id="speedBlur" aria-hidden="true"></div><div id="daze" aria-hidden="true"></div>
+<section id="report" class="plate" role="alertdialog" aria-label="Crash report" hidden><h3></h3><p id="facts"></p><ul id="broken"></ul><div class="row"><button id="inspect">Look at damage</button><button id="onward">Drive on</button><button id="mend">Repair</button><button id="again">Restart</button></div></section>
+<button id="reveal">Controls · I</button><header><div id="brand"><i></i>M5 <small>G90 &nbsp; / &nbsp; Endless road</small></div>
+<div class="plate" id="timer" hidden><div><b id="trip"></b><span>km</span></div><div><b id="time"></b><span>time</span></div><div><b id="average"></b><span>km/h average</span></div></div>
+<div><button id="controls" aria-expanded="false">Controls</button> <button id="pause" aria-label="Pause and settings">Ⅱ</button></div></header>
 <div class="plate" id="notice" role="status" hidden></div>
 <div id="systems" class="plate"></div>
-<footer><div id="meter" class="plate"><b id="gear">P</b><b id="speed">0</b><span>km/h</span><span id="state">OFF</span></div>
-<div id="pedals"><button data-hold="left" aria-label="Steer left">◀</button> <button data-hold="right" aria-label="Steer right">▶</button> <button id="hold">Hold brake</button> <button data-hold="brake">Brake</button> <button data-hold="gas">Gas</button></div></footer>
+<div id="steer"><button data-hold="left" aria-label="Steer left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button data-hold="right" aria-label="Steer right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
+<div id="feet"><div id="stop"><button id="hold" aria-label="Hold brake" title="Hold brake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button><button data-hold="brake"><span>Brake</span></button></div><button data-hold="gas"><span>Gas</span></button></div>
+<footer><div id="meter" class="plate"><div id="dial"><b id="speed">0</b><span>km/h</span></div><div><div id="gears"><b data-gear="P">P</b><b data-gear="R">R</b><b data-gear="N">N</b><b data-gear="D">D</b></div>
+<div id="lamps"><svg id="parked" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Parking brake"><circle cx="12" cy="12" r="7"/><path d="M10 16V8h2.6a2.3 2.3 0 0 1 0 4.6H10M3.5 5.5a11 11 0 0 0 0 13M20.5 5.5a11 11 0 0 1 0 13"/></svg><svg id="held" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Brake held"><circle cx="12" cy="12" r="7"/><path d="M9.5 16V8M14.5 16V8M9.5 12h5M3.5 5.5a11 11 0 0 0 0 13M20.5 5.5a11 11 0 0 1 0 13"/></svg><span id="state">Off</span></div></div></div>
+<button id="guide" hidden></button><div id="ways"><button id="look" hidden></button><button id="step" hidden></button></div></footer>
 <section id="panel" class="plate" hidden></section>
 <dialog id="settings">
 <button id="resume">Resume</button><h2>Session paused</h2>
-<div class="row"><button id="switch">Change location</button><button id="dusk">Golden hour</button></div>
-<label id="places" hidden>Start point <select id="destination"><option value="0">Fort Station</option><option value="1">York Street</option><option value="2">Old Parliament</option><option value="3">One Galle Face</option><option value="4">Galle Face Green</option><option value="5">Kollupitiya</option></select></label>
-<h3 id="place">Test circuit</h3>
-<div class="row"><button id="reset">Reset to pits</button><button id="night">Night</button><button id="rain">Rain</button><button id="motion">Body motion</button></div>
-<label>Paint <select id="paint"><option value="gray">Matte graphite</option><option value="blue" selected>Metallic blue</option></select></label>
+<h3>Endless road</h3>
+<div class="row"><button id="reset">Restart</button><button id="repair">Repair car</button><button id="motion">Body motion</button></div>
+<h3>Time of day · <span id="clock"></span></h3>
+<input id="hour" type="range" min="0" max="23.99" step=".05" aria-label="Time of day" style="width:100%;max-width:none">
+<div class="row" id="times"></div>
+<h3>Weather</h3>
+<div class="row" id="skies"></div>
+<label>Paint <select id="paint"></select></label>
+<label>Roof <select id="roof"><option value="carbon">Carbon</option><option value="glass">Panoramic glass</option></select></label>
 <label>Leather <select id="leather"><option value="#b40d21">Red / Black</option><option value="#d17438">Cognac</option><option value="#eae4d5">Ivory</option><option value="#21232a">Black</option></select></label>
 <label>Immersive driving (I) <input id="immersive" type="checkbox" checked></label>
-<label>Render quality <select id="quality"><option value="native">Native</option><option value="max">Maximum · 1.5×</option><option value="eco">Performance</option><option value="auto" selected>Adaptive</option></select></label>
+<label>Render quality <select id="quality"><option value="native" selected>Native</option><option value="max">Maximum · 1.5×</option><option value="eco">Performance</option><option value="auto">Smart · softer when slow</option></select></label>
+<label>Detail <select id="detail"><option value="auto" selected>Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="light">Light</option></select></label>
+<label>Pictures per second <select id="fps"><option value="auto" selected>60 · 30 on battery</option><option value="30">30</option><option value="60">60</option><option value="0">No limit</option></select></label>
+<label>On-screen pedals <input id="touch" type="checkbox"></label>
 <label>Mirrors <input id="mirrors" type="checkbox" checked></label>
-<p class="muted">Park and choose Studio from the camera menu. Maximum quality adds floor reflections and still-frame smoothing in WebGL 2.</p>
+<label>Crash damage <input id="fragile" type="checkbox" checked></label>
+<label>Road rules and fines <input id="rules" type="checkbox" checked></label>
+<p class="muted">Endless road through forest, mountains, town, desert and coast, in a different order every time you open the game. The time follows your computer’s clock. The weather changes by itself, and a button takes over until you press Auto. Wipers have a rain sensor.</p>
 <p class="muted" id="stats"></p>
 <button id="backend">Try WebGPU · restarts session</button>
 <h3>Sound mix</h3><div id="levels"></div>
+<label>Voice assistant <input id="voice" type="checkbox" checked></label>
+<label>Listen for “Hey BMW” <input id="wake" type="checkbox"></label>
 <label>Local music <input id="file" type="file" accept="audio/*"></label>
 <audio controls id="music"></audio>
-<p class="muted">Sky and asphalt by <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · CC0. Optional <a href="https://commons.wikimedia.org/wiki/File:Sea_waves.wav" target="_blank" rel="noopener">Sea waves</a> by Ganesh Mohan T, trimmed and mixed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Rain by ジダネ · public domain.</p>
+<p class="muted">Alpine forest environment with embedded BMW M5 audio, horn, reverse chime, and voice assistant cues. Car model by MattDoesBlender (CC BY-NC-SA 4.0).</p>
 <h3>Keyboard</h3>
-<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Shift + W &nbsp; Partial throttle · Q / E &nbsp; Paddles · Hold Q &nbsp; Boost · 1 / 2 &nbsp; M profiles (hold 2 s to save) · M &nbsp; Mode (hold 2 s for Track) · Z / X &nbsp; Indicators · H &nbsp; Horn (hold) · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
-<p>For Launch Control, select Drive, hold the brake and recall M2 with its default settings. Hold W until the launch flag appears, then release the brake. Hold Q above 30 and below 150 km/h for Boost. Open Apps → Telemetry on the center display for laps, drifts and sprints. An asterisk marks an unranked lap.</p>
-<p>T &nbsp; Autopilot in Road · U &nbsp; Adaptive cruise · J &nbsp; Lane guidance · [ / ] &nbsp; Target speed · Y &nbsp; Cycle traffic density. Gas, brake or steering cancels Autopilot.</p>
-<p class="muted">Offline simulation with approximate dynamics. Drag to look around. Double-click to center the view. Choose Wheel, Door or Console for close-up controls. Scroll on a roller to adjust music. Hold the brake when starting, shifting or releasing the parking brake.</p>
+<p>W / S &nbsp; Gas / brake · A / D &nbsp; Steer · B &nbsp; Belt · F &nbsp; Start / stop · G / R / N / P &nbsp; Drive / reverse / neutral / park · Space &nbsp; Parking brake · Backspace &nbsp; Back to road · Shift + W &nbsp; Partial throttle · Q / E &nbsp; Paddles · Hold Q &nbsp; Boost · 1 / 2 &nbsp; M profiles (hold 2 s to save) · M &nbsp; Mode (hold 2 s for Track) · Z / X &nbsp; Indicators · H &nbsp; Horn (hold) · I &nbsp; Show controls · L &nbsp; Lights · K &nbsp; High beam · V &nbsp; Wipers · C &nbsp; Camera · Esc &nbsp; Pause</p>
+<p>For Launch Control, select Drive in any setup except 2WD and hold the brake. Hold W until the launch flag appears, then release the brake. Hold Q above 30 and below 150 km/h for Boost. Open Apps → Telemetry on the center display for drifts and sprints.</p>
+<p>O &nbsp; Voice command · T &nbsp; Driving Assistant in Road · U &nbsp; Adaptive cruise · J &nbsp; Lane guidance · [ / ] &nbsp; Target speed · Y &nbsp; Cars each way. Gas, brake or steering cancels the Driving Assistant. Auto park works from the start straight, seated or from outside like the phone app. Reversing assist drives the same way back.</p>
+<p class="muted">Offline simulation with approximate dynamics. You see everything through your own eyes. Touch a seat, a screen, the console, a door or the bonnet to go there, touch the driver’s seat or press C to go back. Press C to get in and out. Outside, walk with W A S D. Drag to look around. Double-click to center the view. Scroll on a roller to adjust music. Hold the brake when starting, shifting or releasing the parking brake.</p>
 <p class="muted"><a href="https://sketchfab.com/3d-models/bmw-m5-g90-full-final-11-10-2024-51cc5edf1ac74c39ad7c042d03aa4141" target="_blank" rel="noopener">Model by MattDoesBlender</a> · Adapted under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
 </dialog>
+<div id="lids" aria-hidden="true" hidden></div><div id="veil" aria-hidden="true"></div><div id="bars" aria-hidden="true"></div><div id="title" hidden><b></b><span></span></div><div id="words" role="status" hidden></div>
+<div class="plate" id="goal" role="status" hidden></div><button id="skip" hidden></button>
 <div class="plate" role="status" id="status">Loading the M5…</div>
-<a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
-<section id="locations" hidden>
-<main><small><i></i> &nbsp; M5 G90 &nbsp; / &nbsp; CRAZY CAR</small><h1>Choose your drive</h1>
-<div id="routes">
-<button id="colombo"><svg aria-hidden="true" viewBox="0 0 480 226">
-<defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#647397"/><stop offset=".48" stop-color="#f29371"/><stop offset=".74" stop-color="#ffc684"/><stop offset="1" stop-color="#c5594d"/></linearGradient>
-<pattern id="windows" width="9" height="5" patternUnits="userSpaceOnUse"><rect width="9" height="5" fill="#363650"/><rect width="7" height="3" fill="#e9957288"/></pattern></defs>
-<path fill="url(#twilight)" d="M0 0H480V226H0Z"/><circle cx="332" cy="135" r="37" fill="#ffe8ab"/>
-<path fill="#794852" d="M0 164V110H78V133H159V77H172V112H222V141H250V126H278V151H382V129H412V94H419V153H480V168Z"/>
-<path fill="url(#windows)" d="M21 161V69H54V161M60 161V69H93V161M109 161V92H134V161M177 161V35L201 29V89H229V61L251 65V161H229V99H201V161"/>
-<path fill="#263046" d="M0 172V147H41V152H121V137H150V155H250V145H284V163H480V173Z"/>
-<path stroke="#ffe6a3" stroke-width="2" d="M265 177h121m-85 5h69m-83 7h63m-36 5h49m-75 6h60m-41 8h26"/>
-<path fill="#161e2a" d="M0 197L480 213V226H0M404 212Q435 146 422 94Q445 155 417 215M422 95Q389 77 355 123Q396 93 422 95Q380 105 394 148Q400 117 422 95Q461 103 472 139Q473 97 422 95Q437 73 480 80Q442 56 422 95Q429 46 390 48Q417 70 422 95"/>
-</svg><strong>Colombo 2026 <b>↗</b></strong><span>Fort to Galle Face · 3.7 km each way</span></button>
-<button id="circuit"><svg aria-hidden="true" viewBox="0 0 480 226"><defs><linearGradient id="clear" x2="0" y2="1"><stop stop-color="#286da1"/><stop offset="1" stop-color="#f1f4e5"/></linearGradient></defs>
-<path fill="url(#clear)" d="M0 0H480V226H0Z"/><path fill="#6b92a3" d="M0 121L84 82L151 110L210 91L270 112L354 74L480 119V180H0"/>
-<path fill="#385843" d="M0 110L185 135L320 119L480 102V226H0"/><path fill="#1e3244" d="M0 39L170 100V141H0M312 139V111L480 69V149"/>
-<path fill="#e4ede7" d="M0 42L185 102L0 56M302 113L480 57V71M0 136L241 144L480 137V158L234 145L0 171"/>
-<path fill="#353e49" d="M198 144H280L480 192V226H0V211Z"/>
-<path fill="#f9fafa" d="M202 145L40 226H0L200 145M276 145L480 210V226L272 145"/>
-<path fill="#e0453a" d="M24 203L54 208L101 184L84 181M0 218L31 226H0M423 192L457 203L446 212L412 198"/>
-<path fill="#1a2837" d="M155 142V82H317V142H312V104H160V142"/>
-<path stroke-width="4" stroke="#7bd6ff" d="M170 88H235"/><path stroke-width="4" stroke="#3759b5" d="M170 93H235"/><path stroke-width="4" stroke="#e44a47" d="M170 98H235"/>
-<text x="246" y="98" fill="white" font-size="13" font-weight="bold">CIRCUIT</text></svg><strong>Private circuit <b>↗</b></strong><span>Closed course · 2.39 km · Timed laps</span></button></div>
-<p>Both drives use your M5 and saved setups. Press Esc to change location.</p>
-</main></section>
+<section id="start" aria-label="Start"><h1><i></i>M5</h1><p>Wake up at home, get your ride, and drive into a free world.</p><div><button id="story">Story start</button><button id="free">Free world</button><button id="films">Watch the films</button></div><p id="needs" hidden>The story needs its houses and rooms: start the game with Start.bat (Windows) or Start.sh.</p></section>
 <script type="application/json" id="scenery">SCENERY_DATA</script>
 <script type="application/json" id="recordings">RECORDED_AUDIO</script>
 <script type="application/octet-stream" id="asset">ASSET_DATA</script>
